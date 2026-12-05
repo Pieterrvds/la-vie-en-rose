@@ -19,7 +19,11 @@ try{
   console.log('Rooster uit de database');
 }catch(e){console.log('Database niet bereikbaar ('+e.message+'): reserverooster uit assets/boeken.js');}
 
-var SITE='https://pieterrvds.github.io/De-Living-/';
+// Adres van de website (staat in de afspraken). In GitHub Actions volgt het vanzelf de naam van de repository,
+// dus ook na het hernoemen. Met een eigen domein: zet SITE_URL (bv. in de workflow) of pas de reserve hieronder aan.
+var REPO=(process.env.GITHUB_REPOSITORY||'').split('/');
+var SITE=process.env.SITE_URL||(REPO.length===2?'https://'+REPO[0].toLowerCase()+'.github.io/'+REPO[1]+'/':'https://pieterrvds.github.io/De-Living-/');
+if(!/\/$/.test(SITE))SITE+='/';
 var ADRES='La Vie en Rose, Hoogstraat 40, 9308 Aalst';
 var BEGIN=[2026,9,28];                      // maandag waarop de reeks start (vast, zodat het bestand enkel wijzigt als het rooster wijzigt)
 var BYDAY=['SU','MO','TU','WE','TH','FR','SA'];

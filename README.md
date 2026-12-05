@@ -8,7 +8,7 @@ massage bij Gwen), met online lessen boeken, een cadeaubon en het café huren vo
 repository `Pieterrvds/LEVEL-UP-`. Deze website verwijst ernaar (zie *LEVEL-UP* hieronder).
 
 Deze website vervangt de vroegere website **Zen met Gwen** (repository `Pieterrvds/zennmetgwen`,
-gearchiveerd). Daaruit overgenomen: de cadeaubon, "wat mag je verwachten" bij massage en yoga, en de
+de oude versie). Daaruit overgenomen: de cadeaubon, "wat mag je verwachten" bij massage en yoga, en de
 eigen foto's van de yogazaal en de massageruimte (`assets/img/`).
 
 ## Pagina's
@@ -185,8 +185,8 @@ ongeveer elke 12 tot 24 uur). Het bestand wordt gemaakt uit het rooster in de da
 - automatisch door GitHub Actions (`.github/workflows/agenda.yml`), elke 2 uur;
 - of zelf: `node tools/maak-agenda.js`.
 
-Verandert het adres van de website (andere naam van de repository of een eigen domein), pas dan
-`SITE` aan in `tools/maak-agenda.js`: dat adres staat in de afspraken in de agenda.
+Het adres van de website in de agenda volgt in GitHub Actions vanzelf de naam van de repository.
+Met een eigen domein zet je `SITE_URL` in de workflow (of pas je de reserve aan in `tools/maak-agenda.js`).
 
 ## Stijl
 
