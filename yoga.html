@@ -139,6 +139,7 @@ html.app-modus .yg{padding-top:calc(20px + env(safe-area-inset-top))!important;}
       <h2>Vragen over een les?</h2>
       <p>Gwen helpt je graag verder.</p>
       <a class="knop-groot wit" id="hulpWa" href="#" target="_blank" rel="noopener">Stuur Gwen een bericht</a>
+      <p class="klein">🎁 Iemand verrassen? <a id="bonLink" href="#" target="_blank" rel="noopener">Vraag een cadeaubon voor 10 yogalessen</a></p>
       <p class="klein" id="ygWie"></p>
       <p class="klein"><a href="index.html">Naar de website van La Vie en Rose</a></p>
     </section>
@@ -151,6 +152,7 @@ html.app-modus .yg{padding-top:calc(20px + env(safe-area-inset-top))!important;}
 /* ── GEGEVENS ── */
 var user=null,saldo=0,aanvraag=null,weken=2,gekozen=null,bezig=false;
 var MAX_WEKEN=6;
+document.getElementById('bonLink').href=cadeaubonLink('yoga');
 document.getElementById('hulpWa').href='https://wa.me/'+(LESSEN.yoga.whatsapp||REGELS.whatsapp)+'?text='+encodeURIComponent('Hallo! Ik heb een vraag over het reserveren van een yogales.');
 
 function voornaam(n){return String(n||'').trim().split(/\s+/)[0]||'';}

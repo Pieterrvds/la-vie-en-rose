@@ -94,6 +94,8 @@ var IC={
   wa:'<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 10c.5 2 2 3.5 4 4l1.2-1.2 1.8.8-.5 1.6c-3 .3-6.6-3.3-6.3-6.3l1.6-.5.8 1.8z"/>',
   kaart:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
   instel:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  sport:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+  uit:'<path d="M8 16l8-8M9 8h7v7"/>',
   pijl:'<path d="M9 6l6 6-6 6"/>'
 };
 function svg(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n]+'</svg>';}
@@ -118,8 +120,9 @@ function agendaLink(b){
   return 'data:text/calendar;charset=utf-8,'+encodeURIComponent(ics);
 }
 
+// extra = ' target="_blank" …' voor een link naar buiten (dan een pijltje schuin omhoog)
 function rij(href,ic,klas,titel,sub,extra){
-  return '<a class="st-rij" href="'+href+'"'+(extra||'')+'><span class="st-ic '+(klas||'')+'">'+svg(ic)+'</span><span class="t"><b>'+titel+'</b><span>'+sub+'</span></span><span class="pijl">'+svg('pijl')+'</span></a>';
+  return '<a class="st-rij" href="'+href+'"'+(extra||'')+'><span class="st-ic '+(klas||'')+'">'+svg(ic)+'</span><span class="t"><b>'+titel+'</b><span>'+sub+'</span></span><span class="pijl">'+svg(extra?'uit':'pijl')+'</span></a>';
 }
 function teken(u,info){
   var h='<div class="a-merk"><img src="icons/roos-mark.svg" alt="" width="26" height="27"><span>La Vie <i>en Rose</i></span></div>'+'<div class="st-kop"><div class="st-hallo"><small>'+groet()+(u?',':'')+'</small><h1>'+(u?esc(voornaam(u.naam)||'welkom'):'Welkom')+'</h1></div>'+
@@ -148,7 +151,8 @@ function teken(u,info){
   h+='<div class="a-sectie"><h2>Ontdek</h2></div><div class="st-lijst">'+
     rij('yoga.html','yoga','ok','Yoga reserveren','Lessen met Gwen, deze en volgende week')+
     rij('massage.html','massage','roos','Massage reserveren','Een uur voor jezelf · betalen ter plaatse')+
-    rij('huren.html','huren','roos','Café huren','Voor je feest, jubileum of vergadering')+'</div>';
+    rij('huren.html','huren','roos','Café huren','Voor je feest, jubileum of vergadering')+
+    rij(esc(levelupLink()),'sport','','Sporten bij LEVEL-UP','Personal training in de zaal achteraan',' target="_blank" rel="noopener"')+'</div>';
 
   if(u&&info.aanvragen.length){
     h+='<div class="a-sectie"><h2>Je evenement</h2></div><div class="st-lijst">'+info.aanvragen.map(function(v){var d=new Date(v.start);

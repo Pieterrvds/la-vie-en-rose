@@ -87,6 +87,9 @@ nav.solid .hamburger span{background:var(--espresso);}
 .hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
 .mob-menu{display:none;position:fixed;top:73px;left:0;right:0;z-index:890;background:rgba(253,248,238,.97);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:1.5rem 2rem 2rem;flex-direction:column;box-shadow:0 12px 40px rgba(61,32,7,.1);}
 .mob-menu.open{display:flex;}
+/* lang menu op een kleine gsm: binnen het scherm blijven en zelf scrollen */
+.mob-menu{max-height:calc(100vh - 73px);max-height:calc(100dvh - 73px);overflow-y:auto;overscroll-behavior:contain;}
+.mob-menu a{flex-shrink:0;}
 .mob-menu a{display:block;padding:.95rem 0;font-size:1.05rem;font-weight:600;color:var(--espresso2);text-decoration:none;border-bottom:1px solid var(--border);transition:color .2s;}
 .mob-menu a:hover{color:var(--rose-d);}
 .mob-menu a:last-child{border-bottom:none;}

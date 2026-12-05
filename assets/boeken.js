@@ -43,6 +43,30 @@ var BEURTENKAART={
   kaarten:[{beurten:10,prijs:null}]
 };
 function metBeurt(lesId){return BEURTENKAART.lessen.indexOf(lesId)>=0;}
+/* ── CADEAUBON ── Een bon vraag je aan via WhatsApp bij Gwen (yoga én massage); betalen en afhalen ter plaatse.
+   bonnen: wat je cadeau kan geven. Voeg een regel toe of pas de tekst aan; de website volgt vanzelf. */
+var CADEAUBON={
+  whatsapp:'32498930036',   // Gwen
+  bonnen:[
+    {id:'yoga',naam:'10 yogalessen',icon:'🧘',uitleg:'Een beurtenkaart als cadeau: tien keer tot rust komen op de mat.'},
+    {id:'massage',naam:'Een massage',icon:'💆',uitleg:'Een uur ontspanning, de ontvanger kiest zelf welke massage.'}
+  ]
+};
+function cadeaubon(id){return CADEAUBON.bonnen.find(function(b){return b.id===id;})||CADEAUBON.bonnen[0];}
+// WhatsApp-link met een kant-en-klaar bericht voor een cadeaubon
+function cadeaubonLink(id){
+  var b=cadeaubon(id);
+  return 'https://wa.me/'+CADEAUBON.whatsapp+'?text='+encodeURIComponent('Hallo Gwen! Ik wil graag een cadeaubon voor '+b.naam.toLowerCase()+' bij La Vie en Rose.');
+}
+/* ── LEVEL-UP ── Personal training en groepstraining in onze grote zaal, met een eigen website en app.
+   Verhuist LEVEL-UP naar een ander adres, pas dan enkel 'url' aan. */
+var LEVELUP={
+  naam:'LEVEL-UP',
+  url:'https://pieterrvds.github.io/LEVEL-UP-/',
+  boeken:'#schedule',       // het boekingsrooster op de LEVEL-UP-site
+  instagram:'https://www.instagram.com/levelup.movement/'
+};
+function levelupLink(anker){return LEVELUP.url+(anker||'');}
 // Kan dit online geboekt worden, of is het "binnenkort"?
 function isBinnenkort(lesId){return lesId==='zaal'?!!ZAAL.binnenkort:!!(LESSEN[lesId]||{}).binnenkort;}
 // Weekdag (0 = zondag … 6 = zaterdag) → lessen: [uur, les, (id lesgever), (naam lesgever), (soort, bv. 'Yin yoga')].

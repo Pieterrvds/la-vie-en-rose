@@ -77,6 +77,18 @@
 .ms-hulp p{color:var(--a-ink-2);font-size:14px;margin-top:2px;}
 .klein{font-size:13.5px;color:var(--a-ink-3);margin-top:12px;}
 .klein a{color:var(--a-accent);font-weight:600;}
+.keuze-uitleg{margin-top:10px;font-size:14px;color:var(--a-ink-2);}
+/* wat mag je verwachten + cadeaubon (uit de vorige website van Gwen) */
+.ms-foto{display:block;width:100%;height:170px;object-fit:cover;border-radius:var(--a-radius);margin-bottom:14px;}
+.verwacht{list-style:none;margin:0;padding:0;}
+.verwacht li{position:relative;padding:7px 0 7px 26px;font-size:14.5px;color:var(--a-ink-2);line-height:1.45;}
+.verwacht li+li{border-top:1px solid var(--a-line);}
+.verwacht li::before{content:'';position:absolute;left:4px;top:14px;width:8px;height:8px;border-radius:50%;background:var(--a-accent);}
+.bon-rij{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--a-ink);}
+.bon-rij .ic{flex-shrink:0;width:46px;height:46px;border-radius:14px;background:var(--a-surface-2);display:flex;align-items:center;justify-content:center;font-size:22px;}
+.bon-rij b{display:block;font-size:15.5px;font-weight:700;}
+.bon-rij span span{display:block;font-size:13.5px;color:var(--a-ink-3);}
+.bon-rij:focus-visible{outline:2px solid var(--a-accent);outline-offset:4px;border-radius:8px;}
 html.app-modus .ms{padding-top:calc(20px + env(safe-area-inset-top))!important;}
 </style>
 <script src="assets/splash.js"></script>
@@ -103,6 +115,23 @@ html.app-modus .ms{padding-top:calc(20px + env(safe-area-inset-top))!important;}
       <p class="a-sub">Een uur voor jezelf · betalen ter plaatse</p>
     </header>
     <div id="ms" aria-live="polite"><p class="leeg">Even geduld…</p></div>
+
+    <h2 class="ms-titel">Wat mag je verwachten?</h2>
+    <div class="kaart">
+      <img class="ms-foto" src="assets/img/massageruimte.jpg" alt="Onze massageruimte met massagetafel en massagestoel" loading="lazy" width="1400" height="1050">
+      <ul class="verwacht">
+        <li>Een massage duurt ongeveer 60 minuten, in een rustige, verwarmde ruimte.</li>
+        <li>Vooraf bespreken we kort je wensen en waar we op moeten letten.</li>
+        <li>We werken met natuurlijke olie.</li>
+        <li>Na de massage is er tijd om rustig bij te komen, met een tip voor thuis als je dat wil.</li>
+      </ul>
+    </div>
+
+    <h2 class="ms-titel">Cadeaubon</h2>
+    <a class="kaart bon-rij" id="bonLink" href="#" target="_blank" rel="noopener">
+      <span class="ic" aria-hidden="true">🎁</span>
+      <span><b>Geef een massage cadeau</b><span>Vraag je cadeaubon aan via een bericht aan Gwen</span></span>
+    </a>
     <section class="ms-hulp">
       <h2>Vragen of een ander moment?</h2>
       <p>Stuur ons gerust een bericht.</p>
@@ -118,6 +147,7 @@ html.app-modus .ms{padding-top:calc(20px + env(safe-area-inset-top))!important;}
 <script>
 var MASSAGE=LESSEN.massage,DAGEN_VOORUIT=21,KEUZE_SLEUTEL='lvr-massage';
 var user=null,soort='',dag='',bezig=false,gekozen=null;
+document.getElementById('bonLink').href=cadeaubonLink('massage');
 document.getElementById('hulpWa').href='https://wa.me/'+REGELS.whatsapp+'?text='+encodeURIComponent('Hallo! Ik heb een vraag over een massage.');
 
 function voornaam(n){return String(n||'').trim().split(/\s+/)[0]||'';}
@@ -157,6 +187,8 @@ function teken(){
   }
   h+='<h2 class="ms-titel">1. Kies je massage</h2><div class="keuzes">'+MASSAGE.keuzes.map(function(k){var aan=soort===k.naam;
     return '<button type="button" class="keuze'+(aan?' aan':'')+'" aria-pressed="'+aan+'" onclick="kiesSoort('+esc(JSON.stringify(k.naam))+')"><b>'+esc(k.naam).replace(/(.)massage$/,'$1\u00ADmassage')+'</b></button>';}).join('')+'</div>';
+  var gekozenKeuze=MASSAGE.keuzes.find(function(k){return k.naam===soort;});
+  if(gekozenKeuze)h+='<p class="keuze-uitleg">'+esc(gekozenKeuze.uitleg)+'</p>';
 
   h+='<h2 class="ms-titel">2. Kies een moment</h2>';
   if(!uren.length){

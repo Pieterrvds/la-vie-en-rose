@@ -1,13 +1,21 @@
 # La Vie en Rose – Sports Café · Aalst
 
-Website van La Vie en Rose: yoga, kinesitherapie, groepslessen en een bar,
-met online lessen boeken en zaalhuur voor lesgevers (kinesisten, yoga-instructeurs, groepslesgevers).
+Website van La Vie en Rose: het café vooraan in het gebouw (café, feesten en evenementen, met yoga en
+massage bij Gwen), met online lessen boeken, een cadeaubon en het café huren voor een feest.
+
+**Eén huis, twee websites.** Achteraan in hetzelfde gebouw ligt de grote sportzaal: die hoort bij
+**LEVEL-UP** (personal trainers, groepstraining, kinesisten), met een eigen website en app in de
+repository `Pieterrvds/LEVEL-UP-`. Deze website verwijst ernaar (zie *LEVEL-UP* hieronder).
+
+Deze website vervangt de vroegere website **Zen met Gwen** (repository `Pieterrvds/zennmetgwen`,
+gearchiveerd). Daaruit overgenomen: de cadeaubon, "wat mag je verwachten" bij massage en yoga, en de
+eigen foto's van de yogazaal en de massageruimte (`assets/img/`).
 
 ## Pagina's
 
 | Bestand | Wat |
 |---|---|
-| `index.html` | Hoofdpagina (over ons, rooster, lessen, evenementen, contact) |
+| `index.html` | Hoofdpagina (over ons, rooster, lessen, cadeaubon, LEVEL-UP, evenementen, café huren, contact) |
 | `yoga.html` | **Yoga reserveren**: eenvoudige pagina voor de gsm (grote tekst en knoppen), met aanmelden, beurtenkaart en reservaties op één plek |
 | `massage.html` | **Massage reserveren** (website en app): kies je massage (ontspanning, sport, rug/nek/schouders, voetreflex) en een vrij uur, 60 min, betalen ter plaatse. Je komende afspraken en annuleren staan op dezelfde pagina |
 | `huren.html` | **Café huren voor een evenement** (trouwfeest, babyborrel, verjaardag, vergadering, …): vragenlijst in 5 stappen met live controle of het tijdslot vrij is, en *Mijn aanvragen* met de status |
@@ -22,6 +30,28 @@ met online lessen boeken en zaalhuur voor lesgevers (kinesisten, yoga-instructeu
 | `fotos.html` | Fotogalerij (`Gallery.html` stuurt door naar deze pagina) |
 
 ## Waar pas je wat aan?
+
+**Cadeaubon.** Op de hoofdpagina (blok *Geef rust cadeau*, `#cadeaubon`), op `massage.html` en op
+`yoga.html` kan een bezoeker een cadeaubon aanvragen. De knop opent WhatsApp met een bericht voor Gwen
+dat al ingevuld is; betalen en afhalen gebeurt ter plaatse. De bonnen (nu *10 yogalessen* en
+*Een massage*) en het nummer staan in `assets/boeken.js` (`CADEAUBON`).
+
+**LEVEL-UP (de sportzaal achteraan).** De hoofdpagina heeft een donker blok `#levelup` met de knoppen
+*Boek een trainer* en *Ontdek LEVEL-UP*; de kaart *Groepslessen* boekt rechtstreeks bij LEVEL-UP. Verder
+staat de link in *Over ons*, het menu op de gsm, de voettekst van elke pagina en in de app onder
+*Ontdek*. Alle links openen de LEVEL-UP-website in een nieuw tabblad. Het adres staat op één plek:
+`LEVELUP.url` in `assets/boeken.js` (`assets/site.js` heeft hetzelfde adres als reserve voor pagina's
+die `boeken.js` pas later laden). LEVEL-UP heeft een eigen account en een eigen database: er wordt niets
+gedeeld tussen de twee websites.
+
+**Contactformulier.** *Verstuur via WhatsApp* opent WhatsApp met het bericht al ingevuld; *Liever via
+e-mail* opent het mailprogramma. Vragen over yoga, massage of een cadeaubon gaan naar Gwen
+(`LESSEN.yoga.whatsapp`), al de rest naar het nummer van La Vie en Rose (`REGELS.whatsapp`). Er wordt
+niets op een server bewaard.
+
+**Foto's.** Eigen foto's staan in `assets/img/` (yogazaal, yogamatjes, massageruimte) en worden gebruikt
+op de hoofdpagina, `massage.html` en `fotos.html`. De andere beelden zijn voorlopig sfeerbeelden van
+Unsplash; vervang ze in `fotos.html` (`photos`) zodra er eigen foto's zijn.
 
 **Massage.** De uren voor massage zet een **massagetherapeut** (type *Massagetherapeut* bij het
 aanmaken van een account, daarna goedgekeurd door de beheerder) zelf in het rooster via
@@ -149,11 +179,14 @@ Op een iPhone werken meldingen enkel in de geïnstalleerde app (iOS 16.4 of nieu
 ## Agenda-abonnement (Google Calendar, Apple, Outlook)
 
 `rooster.ics` is het lessenrooster als agenda. De knop **+ Google Calendar** op de hoofdpagina
-abonneert bezoekers erop, zodat wijzigingen vanzelf in hun agenda komen (Google ververst
+abonneert bezoekers erop (de link volgt vanzelf het adres waarop de website staat), zodat wijzigingen vanzelf in hun agenda komen (Google ververst
 ongeveer elke 12 tot 24 uur). Het bestand wordt gemaakt uit het rooster in de database:
 
 - automatisch door GitHub Actions (`.github/workflows/agenda.yml`), elke 2 uur;
 - of zelf: `node tools/maak-agenda.js`.
+
+Verandert het adres van de website (andere naam van de repository of een eigen domein), pas dan
+`SITE` aan in `tools/maak-agenda.js`: dat adres staat in de afspraken in de agenda.
 
 ## Stijl
 

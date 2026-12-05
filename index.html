@@ -256,6 +256,78 @@ a.wk-les:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(61,32,7,.1
 }
 .les-btn.wa-btn{background:transparent;color:#128C4B;border:1.5px solid rgba(37,211,102,.55);box-shadow:none;}
 .les-btn.wa-btn:hover{background:#25D366;color:white;border-color:#25D366;box-shadow:0 10px 26px rgba(37,211,102,.3);}
+.les-btn.les-btn-zacht{background:var(--rose-pale);color:var(--rose-d);border:1.5px solid rgba(192,120,120,.3);box-shadow:none;}
+.les-btn.les-btn-zacht:hover{background:var(--rose-d);color:#fff;border-color:var(--rose-d);}
+.form-btn.form-btn-2{margin-top:.6rem;background:transparent;color:var(--espresso2);border:1.5px solid var(--border);box-shadow:none;}
+.form-btn.form-btn-2:hover{background:var(--cream);color:var(--espresso);box-shadow:none;transform:none;}
+
+/* ═══════════════════════ CADEAUBON ═══════════════════════ */
+.bon{margin-top:1.75rem;position:relative;display:grid;grid-template-columns:1fr 1.1fr;gap:2.5rem;align-items:center;padding:2.5rem 2.75rem;border-radius:24px;background:linear-gradient(135deg,var(--rose-pale) 0%,var(--cream) 70%);border:1px solid rgba(192,120,120,.22);box-shadow:0 4px 24px var(--shadow);scroll-margin-top:96px;}
+.bon::before{content:'';position:absolute;inset:10px;border-radius:16px;border:1.5px dashed rgba(192,120,120,.35);pointer-events:none;}
+.bon>*{position:relative;}
+.bon .eyebrow{margin-bottom:.6rem;}
+.bon-titel{font-family:'Playfair Display',serif;font-size:clamp(1.7rem,3vw,2.3rem);font-weight:700;font-style:italic;color:var(--espresso);line-height:1.15;margin-bottom:.75rem;}
+.bon-lead{font-size:1rem;color:var(--espresso2);line-height:1.8;max-width:420px;}
+.bon-keuzes{display:flex;flex-direction:column;gap:.8rem;}
+.bon-keuze{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:1rem;padding:1rem 1.15rem;border-radius:18px;background:var(--vanilla);border:1px solid var(--border);text-decoration:none;color:var(--espresso);box-shadow:0 2px 10px var(--shadow);transition:transform .25s,box-shadow .25s,border-color .25s;}
+.bon-keuze:hover{transform:translateY(-3px);border-color:var(--rose-d);box-shadow:0 12px 28px rgba(192,120,120,.22);}
+.bon-keuze:focus-visible,.lu-knop:focus-visible{outline:3px solid var(--rose-d);outline-offset:3px;}
+.bon-ic{width:52px;height:52px;border-radius:14px;background:var(--rose-pale);display:flex;align-items:center;justify-content:center;font-size:1.5rem;}
+.bon-wat b{display:block;font-family:'Playfair Display',serif;font-style:italic;font-size:1.15rem;line-height:1.25;}
+.bon-wat small{display:block;font-size:.86rem;color:var(--espresso2);line-height:1.5;margin-top:.15rem;}
+.bon-ga{font-size:.8rem;font-weight:800;letter-spacing:.04em;color:#128C4B;white-space:nowrap;}
+
+/* ═══════════════════════ LEVEL-UP ═══════════════════════ (kleuren van LEVEL-UP: donker met groen) */
+.lu{--lu-groen:#6CF26A;margin-top:1.75rem;display:grid;grid-template-columns:1.15fr .85fr;gap:3rem;align-items:center;padding:3rem;border-radius:28px;color:#F3F4F1;
+  background:radial-gradient(ellipse 70% 90% at 0% 100%,rgba(108,242,106,.16) 0%,transparent 60%),linear-gradient(140deg,#0C0E0D 0%,#15191A 100%);
+  box-shadow:0 24px 60px rgba(13,15,14,.28);position:relative;overflow:hidden;scroll-margin-top:96px;}
+.lu::after{content:'';position:absolute;top:-40%;right:-12%;width:46%;height:180%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.035),transparent);transform:rotate(18deg);pointer-events:none;}
+.lu>*{position:relative;z-index:1;min-width:0;}
+.lu-merk{display:flex;align-items:center;gap:.9rem;margin-bottom:1.5rem;}
+.lu-merk img{width:52px;height:52px;border-radius:14px;border:1px solid rgba(255,255,255,.12);}
+.lu-merk b{display:block;font-size:1.15rem;font-weight:800;letter-spacing:.06em;font-style:italic;}
+.lu-merk span{display:block;font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--lu-groen);margin-top:2px;}
+.lu-titel{font-family:'Nunito',sans-serif;font-size:clamp(1.9rem,3.6vw,2.8rem);font-weight:800;line-height:1.08;letter-spacing:-.02em;margin-bottom:1rem;}
+.lu-lead{font-size:1rem;line-height:1.8;color:rgba(243,244,241,.78);max-width:520px;}
+.lu-punten{list-style:none;display:flex;flex-wrap:wrap;gap:.6rem;margin:1.5rem 0 1.75rem;}
+.lu-punten li{padding:.6rem .95rem;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);}
+.lu-punten b{display:block;font-size:.9rem;font-weight:800;}
+.lu-punten span{display:block;font-size:.78rem;color:rgba(243,244,241,.62);}
+.lu-knoppen{display:flex;flex-wrap:wrap;gap:.7rem;}
+.lu-knop{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 1.6rem;border-radius:50px;background:var(--lu-groen);color:#0C0E0D;font-size:.92rem;font-weight:800;text-decoration:none;transition:transform .2s,box-shadow .2s,background .2s;}
+.lu-knop:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(108,242,106,.3);}
+.lu-knop.licht{background:transparent;color:#F3F4F1;border:1.5px solid rgba(255,255,255,.3);}
+.lu-knop.licht:hover{background:rgba(255,255,255,.08);box-shadow:none;}
+.lu-klein{margin-top:1.1rem;font-size:.8rem;color:rgba(243,244,241,.5);}
+.lu-stappen{display:flex;flex-direction:column;gap:.7rem;padding:1.25rem;border-radius:22px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);}
+.lu-stap{display:flex;align-items:center;gap:.9rem;padding:.85rem 1rem;border-radius:16px;background:rgba(255,255,255,.05);}
+.lu-stap>i{flex-shrink:0;width:34px;height:34px;border-radius:50%;background:rgba(108,242,106,.14);color:var(--lu-groen);font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center;}
+.lu-stap>div{flex:1;min-width:0;}
+.lu-stap b{display:block;font-size:.95rem;font-weight:800;}
+.lu-stap span{display:block;font-size:.8rem;color:rgba(243,244,241,.6);}
+.lu-stap em{font-style:normal;font-size:.74rem;font-weight:800;color:#0C0E0D;background:var(--lu-groen);border-radius:50px;padding:.25rem .6rem;white-space:nowrap;}
+.lu-plan{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.3rem;}
+.lu-plan span{padding:.7rem .85rem;border-radius:14px;border:1px dashed rgba(255,255,255,.2);font-size:.78rem;color:rgba(243,244,241,.62);line-height:1.4;}
+.lu-plan span.aan{border-style:solid;border-color:rgba(108,242,106,.55);background:rgba(108,242,106,.08);color:rgba(243,244,241,.85);}
+.lu-plan b{display:block;font-size:.88rem;font-weight:800;color:#F3F4F1;}
+.binnenkort-lint.lu-lint{background:rgba(12,14,13,.88);color:#6CF26A;}
+.about-lk{color:var(--rose-d);font-weight:800;text-decoration:underline;text-underline-offset:3px;}
+.lu-xp{display:flex;align-items:center;gap:.7rem;padding:.4rem .3rem 0;font-size:.72rem;font-weight:800;letter-spacing:.08em;color:rgba(243,244,241,.6);}
+.lu-xp div{flex:1;height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;}
+.lu-xp i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#3FBF4A,var(--lu-groen));transition:width 1.6s cubic-bezier(.22,1,.36,1) .5s;}
+.lu.in .lu-xp i{width:72%;}
+@media(max-width:900px){
+  .bon{grid-template-columns:1fr;gap:1.5rem;padding:2rem 1.5rem;}
+  .lu{grid-template-columns:1fr;gap:2rem;padding:2rem 1.5rem;}
+}
+@media(max-width:480px){
+  .bon-keuze{grid-template-columns:44px minmax(0,1fr);gap:.5rem .8rem;padding:.9rem 1rem;}
+  .bon-ic{width:44px;height:44px;font-size:1.3rem;}
+  .bon-ga{grid-column:2;}
+  .lu-knop{flex:1 1 100%;}
+  .lu-punten li{flex:1 1 calc(50% - .6rem);}
+}
+@media(prefers-reduced-motion:reduce){.lu-xp i{transition:none;}}
 
 /* ═══════════════════════ NATURE BAND ═══════════════════════ */
 .nature-band{height:360px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}
@@ -456,6 +528,8 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
   <a href="#lessen"      onclick="cm()">Lessen</a>
   <a href="massage.html" onclick="cm()">💆 Massage</a>
   <a href="#evenementen" onclick="cm()">Evenementen</a>
+  <a href="#cadeaubon"   onclick="cm()">🎁 Cadeaubon</a>
+  <a href="#levelup"     onclick="cm()">💪 Personal training</a>
   <a href="#huren"       onclick="cm()">Café huren</a>
   <a href="fotos.html"   onclick="cm()">Foto's</a>
   <a href="#contact"     onclick="cm()">Contact</a>
@@ -474,7 +548,7 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
       <span class="hero-word rose-word" style="animation-delay:.86s;">en</span>&nbsp;<span class="hero-word rose-word" style="animation-delay:1.04s;">Rose</span>
     </h1>
     <p class="hero-subtitle">Bewegen, rusten &amp; genieten — onder één dak</p>
-    <p class="hero-loc">Yoga &nbsp;·&nbsp; Kinesitherapie &nbsp;·&nbsp; Groepslessen &nbsp;·&nbsp; Bar</p>
+    <p class="hero-loc">Café &nbsp;·&nbsp; Feesten &amp; evenementen &nbsp;·&nbsp; Yoga &amp; massage</p>
     <div class="hero-ctas">
       <a href="yoga.html" class="btn-rose">🧘 Yoga reserveren</a>
       <a href="#lessen" class="btn-glass">✦ Ontdek onze lessen</a>
@@ -519,11 +593,12 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
         <h2 class="sec-title sr d1">Een thuis voor<br>lichaam &amp; geest</h2>
         <blockquote class="about-quote sr d2">"La vie en rose — het leven door een roze bril zien.<br>Dat is precies wat we hier creëren."</blockquote>
         <p class="about-body sr d3">La Vie en Rose is niet zomaar een sportcafé. Het is een plek waar warm hout, veel planten en de geur van verse koffie je verwelkomen — zoals thuiskomen in een Frans landhuisje.</p>
-        <p class="about-body sr d4">We bieden bewuste beweging via yoga, kinesitherapie en groepslessen. Daarna verwennen we je aan onze bar met verse smoothies, specialty koffie en gezonde snacks.</p>
+        <p class="about-body sr d4">Vooraan vind je ons café: voor een koffie, je feest of evenement, en yoga en massage bij Gwen. In de grote zaal achteraan sport je bij <a href="#levelup" class="about-lk">LEVEL-UP</a>, met personal trainers en groepslessen. Daarna verwennen we je aan onze bar met verse smoothies, specialty koffie en gezonde snacks.</p>
         <div class="about-chips sr d5">
           <span class="chip">🌹 Yoga</span>
-          <span class="chip">💆 Kinesitherapie</span>
-          <span class="chip">🤸 Groepslessen</span>
+          <span class="chip">💆 Massage</span>
+          <span class="chip">🎉 Feesten &amp; evenementen</span>
+          <span class="chip">💪 Sport bij LEVEL-UP</span>
           <span class="chip">☕ Verse bar</span>
           <span class="chip">🌿 Huiselijk</span>
         </div>
@@ -563,7 +638,7 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
       <div class="kal-top">
         <div class="kal-m" id="kalTitle"></div>
         <div class="kal-nav">
-          <a href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fpieterrvds.github.io%2FDe-Living-%2Frooster.ics" target="_blank" rel="noopener" class="kal-gcal">+ Google Calendar</a><a href="webcal://pieterrvds.github.io/De-Living-/rooster.ics" class="kal-gcal">+ Apple / Outlook</a>
+          <a href="rooster.ics" data-agenda="google" target="_blank" rel="noopener" class="kal-gcal">+ Google Calendar</a><a href="rooster.ics" data-agenda="webcal" class="kal-gcal">+ Apple / Outlook</a>
           <button class="kal-nb" id="wkVorige" onclick="changeWeek(-1)" aria-label="Vorige week">&#8249;</button>
           <button class="kal-nb" id="wkVolgende" onclick="changeWeek(1)" aria-label="Volgende week">&#8250;</button>
         </div>
@@ -583,18 +658,19 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
         <p class="eyebrow sr">Beweging met aandacht</p>
         <h2 class="sec-title sr d1">Onze lessen<br>&amp; begeleiding</h2>
       </div>
-      <p class="sec-lead sr d2">Yoga, massage en meer — één filosofie: bewust bewegen in een warme omgeving.</p>
+      <p class="sec-lead sr d2">Yoga en massage boek je hier, bij Gwen. Sporten met een coach doe je in de zaal achteraan, bij LEVEL-UP.</p>
     </div>
     <div class="les-grid">
       <div class="les-card sr d1">
-        <div class="les-img-w"><img class="les-img" src="https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&q=85" alt="Yoga" loading="lazy"></div>
+        <div class="les-img-w"><img class="les-img" src="assets/img/yogazaal.jpg" alt="Onze yogazaal onder het dak, met kaarsjes en een yogamat" loading="lazy" width="1400" height="1050"></div>
         <div class="les-body">
           <div class="les-ey">Groepsles</div>
           <div class="les-name">Yoga</div>
           <p class="les-desc">Van zachte Hatha tot dynamische Vinyasa. Gwen Deryck begeleidt je met warmte doorheen ademhaling, houding en rust.</p>
           <div class="les-buls">
             <div class="les-bul"><div class="bul-dot"></div>Hatha · Vinyasa · Yin · Yoga Nidra</div>
-            <div class="les-bul"><div class="bul-dot"></div>Alle niveaus welkom</div>
+            <div class="les-bul"><div class="bul-dot"></div>Alle niveaus welkom: Gwen past de oefeningen aan</div>
+            <div class="les-bul"><div class="bul-dot"></div>Elke les eindigt met een lange ontspanning</div>
             <div class="les-bul"><div class="bul-dot"></div>Gwen Deryck (RYT-500)</div>
             <div class="les-bul"><div class="bul-dot"></div>Max. <span data-bron="max-yoga">25</span> personen</div>
             <div class="les-bul"><div class="bul-dot"></div>Met een beurtenkaart, te koop bij Gwen</div>
@@ -606,7 +682,7 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
         </div>
       </div>
       <div class="les-card sr d2" id="massage">
-        <div class="les-img-w"><img class="les-img" src="https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=800&q=85" alt="Massage" loading="lazy"></div>
+        <div class="les-img-w"><img class="les-img" src="assets/img/massageruimte.jpg" alt="Onze massageruimte met massagetafel en massagestoel" loading="lazy" width="1400" height="1050"></div>
         <div class="les-body">
           <div class="les-ey">Individuele afspraak</div>
           <div class="les-name">Massage</div>
@@ -614,11 +690,14 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
           <div class="les-buls">
             <div class="les-bul"><div class="bul-dot"></div>Ontspanning · sport · rug &amp; nek · voetreflex</div>
             <div class="les-bul"><div class="bul-dot"></div>60 minuten, één op één</div>
+            <div class="les-bul"><div class="bul-dot"></div>Rustige, verwarmde ruimte · natuurlijke olie</div>
+            <div class="les-bul"><div class="bul-dot"></div>Eerst bespreken we kort wat jij nodig hebt</div>
             <div class="les-bul"><div class="bul-dot"></div>Online boeken, betalen ter plaatse</div>
             <div class="les-bul"><div class="bul-dot"></div>Gratis annuleren tot 24 uur op voorhand</div>
           </div>
           <div class="les-btns">
             <a href="massage.html" class="les-btn">💆 Massage reserveren</a>
+            <a href="#cadeaubon" class="les-btn les-btn-zacht">🎁 Geef een massage cadeau</a>
           </div>
         </div>
       </div>
@@ -632,17 +711,16 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
             <div class="les-bul"><div class="bul-dot"></div>Sportblessures &amp; revalidatie</div>
             <div class="les-bul"><div class="bul-dot"></div>Rugklachten &amp; houding</div>
             <div class="les-bul"><div class="bul-dot"></div>Droognaald &amp; manuele therapie</div>
-            <div class="les-bul"><div class="bul-dot"></div>Op afspraak</div>
+            <div class="les-bul"><div class="bul-dot"></div>Op afspraak, in de <a href="#levelup" class="about-lk">sportzaal van LEVEL-UP</a></div>
           </div>
           <div class="les-btns">
             <span class="les-btn les-btn-binnenkort" aria-disabled="true">⏳ Binnenkort online boeken</span>
-            <!-- Fictief WhatsApp-nummer: vervang door het echte nummer van de lesgever -->
-            <a href="https://wa.me/32470000002?text=Hallo!%20Ik%20heb%20een%20vraag%20over%20kinesitherapie%20bij%20La%20Vie%20en%20Rose." target="_blank" rel="noopener" class="les-btn wa-btn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> Contacteer de kinesist</a>
+            <a href="https://wa.me/32471955489?text=Hallo!%20Ik%20heb%20een%20vraag%20over%20kinesitherapie%20bij%20La%20Vie%20en%20Rose." target="_blank" rel="noopener" class="les-btn wa-btn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> Stel je vraag</a>
           </div>
         </div>
       </div>
       <div class="les-card sr d2">
-        <div class="les-img-w"><img class="les-img" src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=800&q=85" alt="Groepsles" loading="lazy"><span class="binnenkort-lint">Binnenkort</span></div>
+        <div class="les-img-w"><img class="les-img" src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=800&q=85" alt="Groepsles" loading="lazy"><span class="binnenkort-lint lu-lint">In de sportzaal · LEVEL-UP</span></div>
         <div class="les-body">
           <div class="les-ey">Samen sporten</div>
           <div class="les-name">Groepslessen</div>
@@ -651,14 +729,49 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
             <div class="les-bul"><div class="bul-dot"></div>Kracht · conditie · mobiliteit</div>
             <div class="les-bul"><div class="bul-dot"></div>Max. <span data-bron="max-groep">12</span> personen</div>
             <div class="les-bul"><div class="bul-dot"></div>Voor elk niveau</div>
-            <div class="les-bul"><div class="bul-dot"></div>Begeleid door Pieter</div>
+            <div class="les-bul"><div class="bul-dot"></div>Begeleid door Pieter en de coaches van LEVEL-UP</div>
           </div>
           <div class="les-btns">
-            <span class="les-btn les-btn-binnenkort" aria-disabled="true">⏳ Binnenkort online boeken</span>
-            <!-- Fictief WhatsApp-nummer: vervang door het echte nummer van de lesgever -->
-            <a href="https://wa.me/32470000003?text=Hallo!%20Ik%20heb%20een%20vraag%20over%20de%20groepslessen%20bij%20La%20Vie%20en%20Rose." target="_blank" rel="noopener" class="les-btn wa-btn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> Contacteer Pieter</a>
+            <a data-levelup="boeken" href="https://pieterrvds.github.io/LEVEL-UP-/#schedule" target="_blank" rel="noopener" class="les-btn">💪 Boek bij LEVEL-UP ↗</a>
+            <a href="https://wa.me/32471955489?text=Hallo!%20Ik%20heb%20een%20vraag%20over%20de%20groepslessen%20bij%20La%20Vie%20en%20Rose." target="_blank" rel="noopener" class="les-btn wa-btn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg> Contacteer Pieter</a>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- CADEAUBON (bonnen en nummer: CADEAUBON in assets/boeken.js) -->
+    <div class="bon sr scale" id="cadeaubon">
+      <div class="bon-tekst">
+        <p class="eyebrow">Iets om te geven</p>
+        <h3 class="bon-titel">Geef rust cadeau</h3>
+        <p class="bon-lead">Een cadeaubon voor yoga of massage: persoonlijk, en altijd welkom. Stuur Gwen een bericht, je betaalt en haalt de bon op bij ons.</p>
+      </div>
+      <div class="bon-keuzes" id="bonKeuzes"></div>
+    </div>
+
+    <!-- LEVEL-UP (adres: LEVELUP in assets/boeken.js) -->
+    <div class="lu sr scale" id="levelup">
+      <div class="lu-tekst">
+        <div class="lu-merk"><img src="assets/img/levelup-icoon.png" alt="" width="52" height="52" loading="lazy"><div><b>LEVEL-UP</b><span>De sportzaal achteraan</span></div></div>
+        <h3 class="lu-titel">Sporten doe je<br>bij LEVEL-UP.</h3>
+        <p class="lu-lead">Eén huis, twee werelden. Vooraan ons café, achteraan de grote sportzaal van LEVEL-UP: daar train je met een personal trainer, alleen, met twee of in groep. Elke sessie levert XP op, zo stijg je van level tot level.</p>
+        <ul class="lu-punten">
+          <li><b>Personal training</b><span>1-op-1, duo of groep</span></li>
+          <li><b>XP &amp; levels</b><span>elke sessie telt</span></li>
+          <li><b>Zelfde adres</b><span>Hoogstraat 40, achteraan</span></li>
+        </ul>
+        <div class="lu-knoppen">
+          <a class="lu-knop" data-levelup="boeken" href="https://pieterrvds.github.io/LEVEL-UP-/#schedule" target="_blank" rel="noopener">Boek een trainer <span aria-hidden="true">↗</span></a>
+          <a class="lu-knop licht" data-levelup href="https://pieterrvds.github.io/LEVEL-UP-/" target="_blank" rel="noopener">Ontdek LEVEL-UP <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="lu-klein">LEVEL-UP is van hetzelfde huis en heeft een eigen website en app, met een eigen account.</p>
+      </div>
+      <div class="lu-stappen" aria-hidden="true">
+        <div class="lu-plan"><span><b>☕ Vooraan</b>La Vie en Rose · café</span><span class="aan"><b>💪 Achteraan</b>LEVEL-UP · sportzaal</span></div>
+        <div class="lu-stap"><i>1</i><div><b>Kies je coach</b><span>Elk met eigen specialiteit</span></div></div>
+        <div class="lu-stap"><i>2</i><div><b>Boek een vrij uur</b><span>Rechtstreeks in het rooster</span></div></div>
+        <div class="lu-stap"><i>3</i><div><b>Train en level up</b><span>Daarna iets fris aan onze bar</span></div><em>+75 XP</em></div>
+        <div class="lu-xp"><span>LVL 1</span><div><i></i></div><span>LVL 2</span></div>
       </div>
     </div>
   </div>
@@ -853,7 +966,7 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
     <div class="con-grid">
       <div>
         <div class="con-item sr d1"><div class="con-icon">📍</div><div><div class="con-lbl">Adres</div><div class="con-val">Hoogstraat 40, 9308 Aalst</div></div></div>
-        <div class="con-item sr d2"><div class="con-icon">🕐</div><div><div class="con-lbl">Openingsuren</div><div class="con-val" id="openingsuren">Ma–Vr: 07:00 – 22:00<br>Za–Zo: 09:00 – 18:00</div><a href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fpieterrvds.github.io%2FDe-Living-%2Frooster.ics" target="_blank" rel="noopener" class="con-gcal">↗ Lessenrooster in je Google Calendar</a></div></div>
+        <div class="con-item sr d2"><div class="con-icon">🕐</div><div><div class="con-lbl">Openingsuren</div><div class="con-val" id="openingsuren">Ma–Vr: 07:00 – 22:00<br>Za–Zo: 09:00 – 18:00</div><a href="rooster.ics" data-agenda="google" target="_blank" rel="noopener" class="con-gcal">↗ Lessenrooster in je Google Calendar</a></div></div>
         <div class="con-item sr d3"><div class="con-icon">📞</div><div><div class="con-lbl">Telefoon</div><div class="con-val"><a href="tel:+32471955489">+32 471 95 54 89</a></div></div></div>
         <div class="con-item sr d4"><div class="con-icon">✉️</div><div><div class="con-lbl">E-mail</div><div class="con-val"><a href="mailto:hallo@lavieenrose.be">hallo@lavieenrose.be</a></div></div></div>
         <div class="sr d4" style="font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--rose-d);margin-bottom:.7rem;">Volg ons</div>
@@ -872,11 +985,11 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
       </div>
       <div class="con-form sr right">
         <div class="form-ttl">Stuur ons een bericht</div>
-        <div class="fg"><label>Naam</label><input type="text" placeholder="Jouw naam" id="cn"></div>
-        <div class="fg"><label>E-mail</label><input type="email" placeholder="jouw@email.be" id="ce"></div>
-        <div class="fg"><label>Interesse</label><select id="cs"><option value="">Kies een onderwerp...</option><option>Yoga</option><option>Kinesitherapie</option><option>Groepslessen</option><option>Evenementen</option><option>Algemene vraag</option></select></div>
-        <div class="fg"><label>Bericht</label><textarea placeholder="Stel gerust een vraag..." id="cb"></textarea></div>
-        <button class="form-btn" onclick="submitForm()">Verstuur bericht 🌹</button>
+        <div class="fg"><label for="cn">Naam</label><input type="text" placeholder="Jouw naam" id="cn" autocomplete="name"></div>
+        <div class="fg"><label for="cs">Onderwerp</label><select id="cs"><option value="">Kies een onderwerp...</option><option>Yoga</option><option>Massage</option><option>Cadeaubon</option><option>Personal training</option><option>Kinesitherapie</option><option>Groepslessen</option><option>Café huren</option><option>Algemene vraag</option></select></div>
+        <div class="fg"><label for="cb">Bericht</label><textarea placeholder="Stel gerust een vraag..." id="cb"></textarea></div>
+        <button class="form-btn" type="button" onclick="submitForm('wa')">Verstuur via WhatsApp 🌹</button>
+        <button class="form-btn form-btn-2" type="button" onclick="submitForm('mail')">Liever via e-mail</button>
         <div class="form-note">Je eerste les is altijd gratis. Kom gewoon langs — wij zorgen voor de rest.</div>
       </div>
     </div>
@@ -890,10 +1003,10 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
     <span class="foot-tag">Sports Café · Aalst</span>
     <div class="foot-lks">
       <a href="#home">Home</a><a href="#about">Over ons</a><a href="#kalender">Rooster</a>
-      <a href="#lessen">Lessen</a><a href="#evenementen">Evenementen</a><a href="huren.html">Café huren</a><a href="#" data-app-installeer hidden onclick="installeerApp();return false;">📲 App installeren</a>
+      <a href="#lessen">Lessen</a><a href="massage.html">Massage</a><a href="#cadeaubon">Cadeaubon</a><a href="#evenementen">Evenementen</a><a href="huren.html">Café huren</a><a data-levelup href="https://pieterrvds.github.io/LEVEL-UP-/" target="_blank" rel="noopener">LEVEL-UP ↗</a><a href="#" data-app-installeer hidden onclick="installeerApp();return false;">📲 App installeren</a>
       <a href="#contact">Contact</a><a href="fotos.html">Foto's</a><a href="boeken.html">Les boeken</a>
     </div>
-    <div class="foot-copy">© 2025 La Vie en Rose · Hoogstraat 40, 9308 Aalst · Gemaakt met ❤️</div>
+    <div class="foot-copy">© <span id="footJaar">2026</span> La Vie en Rose · Hoogstraat 40, 9308 Aalst · Gemaakt met ❤️</div>
   </div>
 </footer>
 <div class="toast" id="toast"></div>
@@ -1168,14 +1281,20 @@ function laadBez(){
 }
 
 /* ══ FORM ══ */
-function submitForm(){
-  var n=document.getElementById('cn').value.trim();
-  var e=document.getElementById('ce').value.trim();
-  if(!n||!e){showToast('Vul naam en e-mail in.');return;}
-  showToast('Merci '+n+'! We nemen snel contact op. 🌹');
-  document.getElementById('cn').value='';
-  document.getElementById('ce').value='';
-  document.getElementById('cb').value='';
+// Het bericht gaat echt weg: het opent WhatsApp (of je mailprogramma) met je tekst al ingevuld.
+// Vragen over yoga, massage of een cadeaubon gaan naar Gwen, de rest naar La Vie en Rose.
+function contactBericht(){
+  var n=document.getElementById('cn').value.trim(),o=document.getElementById('cs').value,b=document.getElementById('cb').value.trim();
+  if(!n){showToast('Vul je naam in.');document.getElementById('cn').focus();return null;}
+  if(!b){showToast('Schrijf eerst je bericht.');document.getElementById('cb').focus();return null;}
+  return {naam:n,onderwerp:o,naarGwen:/^(Yoga|Massage|Cadeaubon)$/.test(o),
+    tekst:'Hallo! Ik ben '+n+'.'+(o?' Mijn vraag gaat over: '+o.toLowerCase()+'.':'')+'\n\n'+b};
+}
+function submitForm(hoe){
+  var m=contactBericht();if(!m)return;
+  if(hoe==='mail')location.href='mailto:hallo@lavieenrose.be?subject='+encodeURIComponent('Vraag via de website'+(m.onderwerp?': '+m.onderwerp:''))+'&body='+encodeURIComponent(m.tekst);
+  else window.open('https://wa.me/'+(m.naarGwen?LESSEN.yoga.whatsapp:REGELS.whatsapp)+'?text='+encodeURIComponent(m.tekst),'_blank','noopener');
+  showToast('Merci '+m.naam+'! Tik nog op verzenden in '+(hoe==='mail'?'je mailprogramma':'WhatsApp')+'. 🌹');
 }
 function showToast(msg){
   var t=document.getElementById('toast');
@@ -1194,6 +1313,20 @@ document.getElementById('kalLeg').innerHTML=Object.keys(LESSEN).map(function(k){
 })();
 // Openingsuren komen uit assets/boeken.js (OPENINGSUREN)
 document.getElementById('openingsuren').innerHTML=openingsurenTekst();
+// Cadeaubon: één knop per bon, met het bericht voor Gwen al ingevuld
+document.getElementById('bonKeuzes').innerHTML=CADEAUBON.bonnen.map(function(b){
+  return '<a class="bon-keuze" href="'+cadeaubonLink(b.id)+'" target="_blank" rel="noopener"><span class="bon-ic" aria-hidden="true">'+b.icon+'</span><span class="bon-wat"><b>'+esc(b.naam)+'</b><small>'+esc(b.uitleg)+'</small></span><span class="bon-ga">Vraag aan <span aria-hidden="true">→</span></span></a>';
+}).join('');
+// LEVEL-UP: alle links volgen het adres in assets/boeken.js
+document.querySelectorAll('[data-levelup]').forEach(function(a){a.href=levelupLink(a.getAttribute('data-levelup')==='boeken'?LEVELUP.boeken:'');});
+// Agenda-abonnement: het adres van rooster.ics naast deze pagina (werkt op elk domein)
+(function(){
+  var ics=location.host+location.pathname.replace(/[^/]*$/,'')+'rooster.ics';
+  document.querySelectorAll('[data-agenda]').forEach(function(a){
+    a.href=a.getAttribute('data-agenda')==='google'?'https://calendar.google.com/calendar/render?cid='+encodeURIComponent('webcal://'+ics):'webcal://'+ics;
+  });
+})();
+document.getElementById('footJaar').textContent=new Date().getFullYear();
 document.getElementById('hrFeesten').innerHTML=VERHUUR.soorten.map(function(s){return '<span>'+s.icon+' '+esc(s.naam)+'</span>';}).join('');
 renderKal();
 // Actueel rooster uit de database: kalender en cijfers opnieuw tekenen
