@@ -8,7 +8,7 @@ massage bij Gwen), met online lessen boeken, een cadeaubon en het café huren vo
 repository `Pieterrvds/LEVEL-UP-`. Deze website verwijst ernaar (zie *LEVEL-UP* hieronder).
 
 Deze website vervangt de vroegere website **Zen met Gwen** (repository `Pieterrvds/zennmetgwen`,
-de oude versie). Daaruit overgenomen: de cadeaubon, "wat mag je verwachten" bij massage en yoga, en de
+de oude versie, gearchiveerd). Daaruit overgenomen: de cadeaubon, "wat mag je verwachten" bij massage en yoga, en de
 eigen foto's van de yogazaal en de massageruimte (`assets/img/`).
 
 ## Pagina's
