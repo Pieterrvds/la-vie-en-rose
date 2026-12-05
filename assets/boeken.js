@@ -8,11 +8,13 @@
 var SUPABASE_URL='https://asogwgjyurkcciaamhld.supabase.co';
 var SUPABASE_KEY='sb_publishable_baeXtXYJnKGuO265hWRkhw_iK4Q6NhO';
 
-/* ── LESSEN & ROOSTER ── (prijzen zijn voorlopige voorbeeldprijzen)
+/* ── LESSEN & ROOSTER ── Yoga en massage: de echte prijzen (zoals op de vorige website van Gwen).
+   Kine en groepsles gaan door in de sportzaal van LEVEL-UP (levelup:true): hun prijs hier is een voorbeeldprijs.
    'kort' is de korte naam in de maandkalender op de hoofdpagina.
-   binnenkort:true = staat al op de website, maar online boeken kan nog niet ("binnenkort"). */
+   binnenkort:true = staat al op de website, maar online boeken kan hier (nog) niet.
+   levelup:true = deze les boek je bij LEVEL-UP; de website toont dan "bij LEVEL-UP" in plaats van "binnenkort". */
 var LESSEN={
-  yoga:{naam:'Yoga',kort:'Yoga',icon:'🧘',duur:60,trainer:'Gwen Deryck',max:25,prijs:15,soort:'Groepsles',
+  yoga:{naam:'Yoga',kort:'Yoga',icon:'🧘',duur:60,trainer:'Gwen Deryck',max:25,prijs:7,soort:'Groepsles',   // prijs = een losse les
     whatsapp:'32498930036',   // Gwen: vragen en te laat annuleren voor yoga
     // soorten yoga: de lesgever kiest per wekelijkse les welke soort het is (Mijn account of Beheer → Rooster)
     stijlen:[
@@ -21,16 +23,14 @@ var LESSEN={
       {naam:'Yin yoga',uitleg:'Zacht en lang aanhouden, ontspannend'},
       {naam:'Yoga Nidra',uitleg:'Liggend, diepe ontspanning'}
     ]},
-  kine:{naam:'Kinesitherapie',kort:'Kine',icon:'🩺',duur:45,trainer:'Onze kinesist',max:1,prijs:40,soort:'Individuele begeleiding',binnenkort:true},
-  groep:{naam:'Groepsles',kort:'Groep',icon:'🤸',duur:60,trainer:'Pieter',max:12,prijs:15,soort:'Groepsles',binnenkort:true},
-  // Massage: 1-op-1, betalen ter plaatse (prijs:null = "prijs ter plaatse"). De massagetherapeut (of de beheerder)
+  kine:{naam:'Kinesitherapie',kort:'Kine',icon:'🩺',duur:45,trainer:'Onze kinesist',max:1,prijs:40,soort:'Individuele begeleiding',binnenkort:true,levelup:true},
+  groep:{naam:'Groepsles',kort:'Groep',icon:'🤸',duur:60,trainer:'Pieter',max:12,prijs:15,soort:'Groepsles',binnenkort:true,levelup:true},
+  // Massage: 1-op-1, betalen ter plaatse (prijs:null = geen prijs tonen). De massagetherapeut (of de beheerder)
   // zet de uren in het rooster; de klant kiest bij het boeken de soort massage (keuzes).
-  massage:{naam:'Massage',kort:'Massage',icon:'💆',duur:60,trainer:'Onze massagetherapeut',max:1,prijs:null,soort:'Individuele massage',
+  massage:{naam:'Massage',kort:'Massage',icon:'💆',duur:60,trainer:'Onze massagetherapeut',max:1,prijs:60,soort:'Individuele massage',
     keuzes:[
-      {naam:'Ontspanningsmassage',uitleg:'Zacht en rustgevend, voor het hele lichaam'},
-      {naam:'Sportmassage',uitleg:'Steviger, voor vermoeide of stijve spieren'},
-      {naam:'Rug, nek & schouders',uitleg:'Gericht op spanning in de bovenrug'},
-      {naam:'Voetreflexmassage',uitleg:'Ontspanning via drukpunten in de voeten'}
+      {naam:'Chinese rug- en nekmassage',uitleg:'Gericht op rug en nek, waar veel spanning zich vastzet. Maakt blokkades los en herstelt de energiebalans.'},
+      {naam:'Relaxmassage',uitleg:'Ontspannend, voor het hele lichaam: lange, rustige bewegingen en zachte druk. Ideaal om stress los te laten.'}
     ]}
 };
 // Op welke pagina boek je deze les? (yoga met beurtenkaart, massage op een eigen pagina, de rest via reserveren)
@@ -40,7 +40,7 @@ function boekPagina(lesId){return metBeurt(lesId)?'yoga.html':lesId==='massage'?
    prijs:null = op de website staat "vraag de prijs aan de lesgever". */
 var BEURTENKAART={
   lessen:['yoga'],
-  kaarten:[{beurten:10,prijs:null}]
+  kaarten:[{beurten:10,prijs:70}]
 };
 function metBeurt(lesId){return BEURTENKAART.lessen.indexOf(lesId)>=0;}
 /* ── CADEAUBON ── Een bon vraag je aan via WhatsApp bij Gwen (yoga én massage); betalen en afhalen ter plaatse.
@@ -53,6 +53,8 @@ var CADEAUBON={
   ]
 };
 function cadeaubon(id){return CADEAUBON.bonnen.find(function(b){return b.id===id;})||CADEAUBON.bonnen[0];}
+// Wat kost de bon? Volgt de prijs van de beurtenkaart (yoga) of van een massage; null = geen prijs tonen.
+function cadeaubonPrijs(id){var k=BEURTENKAART.kaarten[0];return id==='yoga'?(k?k.prijs:null):id==='massage'?LESSEN.massage.prijs:null;}
 // WhatsApp-link met een kant-en-klaar bericht voor een cadeaubon
 function cadeaubonLink(id){
   var b=cadeaubon(id);
@@ -67,6 +69,9 @@ var LEVELUP={
   instagram:'https://www.instagram.com/levelup.movement/'
 };
 function levelupLink(anker){return LEVELUP.url+(anker||'');}
+// Gaat deze les door bij LEVEL-UP? Dan staat er "bij LEVEL-UP" in plaats van "binnenkort".
+function bijLevelup(lesId){return !!(LESSEN[lesId]||{}).levelup;}
+function binnenkortLabel(lesId){return bijLevelup(lesId)?'bij '+LEVELUP.naam:'binnenkort';}
 // Kan dit online geboekt worden, of is het "binnenkort"?
 function isBinnenkort(lesId){return lesId==='zaal'?!!ZAAL.binnenkort:!!(LESSEN[lesId]||{}).binnenkort;}
 // Weekdag (0 = zondag … 6 = zaterdag) → lessen: [uur, les, (id lesgever), (naam lesgever), (soort, bv. 'Yin yoga')].
@@ -232,6 +237,8 @@ function mondayOf(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());va
 function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x;}
 function fmtDatum(d){return DAGEN[d.getDay()]+' '+d.getDate()+' '+MAANDEN[d.getMonth()];}
 function fmtEuro(n){return n==null||isNaN(n)?'Ter plaatse':'€ '+(+n).toFixed(2).replace('.',',');}
+// Prijs om te tonen op de website: ronde bedragen zonder komma (€ 60), anders € 7,50
+function fmtPrijs(n){return n==null||isNaN(n)?'':(+n)%1===0?'€ '+(+n):fmtEuro(n);}
 function eindTijd(tijd,duur){var p=tijd.split(':');var m=+p[0]*60+ +p[1]+duur;return pad(Math.floor(m/60))+':'+pad(m%60);}
 
 function slotId(datum,tijd,lesId){return isoDate(datum)+'T'+tijd+'_'+lesId;}

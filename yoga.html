@@ -131,6 +131,7 @@ html.app-modus .yg{padding-top:calc(20px + env(safe-area-inset-top))!important;}
       <div class="a-eyebrow">Yoga met Gwen</div>
       <h1 class="a-titel">Reserveer je les</h1>
       <p class="a-sub">Kleine groepen · Hoogstraat 40, Aalst</p>
+      <p class="a-sub" id="ygPrijs" hidden></p>
     </header>
 
     <div id="yg" aria-live="polite"><p class="leeg">Even geduld…</p></div>
@@ -139,6 +140,7 @@ html.app-modus .yg{padding-top:calc(20px + env(safe-area-inset-top))!important;}
       <h2>Vragen over een les?</h2>
       <p>Gwen helpt je graag verder.</p>
       <a class="knop-groot wit" id="hulpWa" href="#" target="_blank" rel="noopener">Stuur Gwen een bericht</a>
+      <p class="klein" id="losseLes" hidden></p>
       <p class="klein">🎁 Iemand verrassen? <a id="bonLink" href="#" target="_blank" rel="noopener">Vraag een cadeaubon voor 10 yogalessen</a></p>
       <p class="klein" id="ygWie"></p>
       <p class="klein"><a href="index.html">Naar de website van La Vie en Rose</a></p>
@@ -153,6 +155,16 @@ html.app-modus .yg{padding-top:calc(20px + env(safe-area-inset-top))!important;}
 var user=null,saldo=0,aanvraag=null,weken=2,gekozen=null,bezig=false;
 var MAX_WEKEN=6;
 document.getElementById('bonLink').href=cadeaubonLink('yoga');
+// Prijzen (assets/boeken.js): beurtenkaart uit BEURTENKAART, losse les uit LESSEN.yoga.prijs
+(function(){
+  var k=BEURTENKAART.kaarten[0],los=fmtPrijs(LESSEN.yoga.prijs),stuk=[];
+  if(k&&k.prijs!=null)stuk.push(k.beurten+'-beurtenkaart '+fmtPrijs(k.prijs));
+  if(los)stuk.push('losse les '+los);
+  if(stuk.length){var p=document.getElementById('ygPrijs');p.textContent=stuk.join(' · ');p.hidden=false;}
+  if(los){var l=document.getElementById('losseLes');
+    l.innerHTML='Eerst één les proberen? Een losse les kost '+los+'. <a target="_blank" rel="noopener" href="https://wa.me/'+(LESSEN.yoga.whatsapp||REGELS.whatsapp)+'?text='+encodeURIComponent('Hallo Gwen! Ik wil graag een losse yogales volgen bij La Vie en Rose.')+'">Spreek af met Gwen</a>';
+    l.hidden=false;}
+})();
 document.getElementById('hulpWa').href='https://wa.me/'+(LESSEN.yoga.whatsapp||REGELS.whatsapp)+'?text='+encodeURIComponent('Hallo! Ik heb een vraag over het reserveren van een yogales.');
 
 function voornaam(n){return String(n||'').trim().split(/\s+/)[0]||'';}
@@ -178,10 +190,10 @@ function mijnReservaties(){
   return mijnBookings(user).filter(function(b){return metBeurt(b.slot.lesId)&&!isVoorbij(b.slot);});
 }
 function reservatieVoor(slotId){return mijnReservaties().find(function(b){return b.slotId===slotId;});}
-function kaartTekst(k){return 'Kaart met '+k.beurten+' beurten'+(k.prijs!=null?' · '+fmtEuro(k.prijs):'');}
+function kaartTekst(k){return 'Kaart met '+k.beurten+' beurten'+(k.prijs!=null?' · '+fmtPrijs(k.prijs):'');}
 function prijsZin(){
   var k=BEURTENKAART.kaarten[0];
-  return k&&k.prijs!=null?'Een kaart met '+k.beurten+' beurten kost '+fmtEuro(k.prijs)+'.':'Vraag de prijs aan Gwen.';
+  return k&&k.prijs!=null?'Een kaart met '+k.beurten+' beurten kost '+fmtPrijs(k.prijs)+'.':'Vraag de prijs aan Gwen.';
 }
 
 function laad(){

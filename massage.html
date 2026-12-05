@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="description" content="Boek een massage bij La Vie en Rose in Aalst: ontspanningsmassage, sportmassage en meer. Betalen ter plaatse.">
+<meta name="description" content="Boek een massage bij La Vie en Rose in Aalst: Chinese rug- en nekmassage of relaxmassage. Een uur voor jezelf, betalen ter plaatse.">
 <meta name="theme-color" content="#F7F3ED">
 <title>Massage reserveren – La Vie en Rose</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,12 +20,14 @@
 .ms-titel{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--a-ink-3);margin:24px 0 10px;}
 .kaart{background:var(--a-surface);border:1px solid var(--a-line);border-radius:var(--a-radius-lg);padding:16px;margin-bottom:10px;box-shadow:var(--a-shadow);}
 /* keuzes */
-.keuzes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
-.keuze{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 14px;min-height:60px;background:var(--a-surface);border:1px solid var(--a-line-2);border-radius:var(--a-radius);cursor:pointer;font-family:var(--a-font);color:var(--a-ink);transition:border-color .15s,transform .1s;min-width:0;}
+.keuzes{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;}
+.keuze{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:4px;padding:14px 38px 14px 16px;min-height:60px;background:var(--a-surface);border:1px solid var(--a-line-2);border-radius:var(--a-radius);cursor:pointer;font-family:var(--a-font);color:var(--a-ink);transition:border-color .15s,transform .1s;min-width:0;}
 .keuze:active{transform:scale(.98);}
-.keuze b{font-size:15px;font-weight:600;line-height:1.25;hyphens:manual;}
+.keuze b{font-size:15.5px;font-weight:600;line-height:1.25;}
+.keuze small{font-size:13.5px;font-weight:400;line-height:1.45;color:var(--a-ink-2);}
+.keuze i{font-style:normal;font-size:13px;font-weight:600;color:var(--a-accent);}
 .keuze.aan{border-color:var(--a-ink);box-shadow:0 0 0 1px var(--a-ink) inset;}
-.keuze.aan::after{content:'✓';position:absolute;top:6px;right:9px;font-size:12px;font-weight:700;color:var(--a-accent);}
+.keuze.aan::after{content:'✓';position:absolute;top:12px;right:14px;font-size:14px;font-weight:700;color:var(--a-accent);}
 /* dagen en uren */
 .dagen{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 -2px;}
 .dagen::-webkit-scrollbar{display:none;}
@@ -77,7 +79,6 @@
 .ms-hulp p{color:var(--a-ink-2);font-size:14px;margin-top:2px;}
 .klein{font-size:13.5px;color:var(--a-ink-3);margin-top:12px;}
 .klein a{color:var(--a-accent);font-weight:600;}
-.keuze-uitleg{margin-top:10px;font-size:14px;color:var(--a-ink-2);}
 /* wat mag je verwachten + cadeaubon (uit de vorige website van Gwen) */
 .ms-foto{display:block;width:100%;height:170px;object-fit:cover;border-radius:var(--a-radius);margin-bottom:14px;}
 .verwacht{list-style:none;margin:0;padding:0;}
@@ -112,7 +113,7 @@ html.app-modus .ms{padding-top:calc(20px + env(safe-area-inset-top))!important;}
       <div class="a-merk app"><img src="icons/roos-mark.svg" alt="" width="26" height="27"><span>La Vie <i>en Rose</i></span></div>
       <div class="a-eyebrow">Massage</div>
       <h1 class="a-titel">Boek je massage</h1>
-      <p class="a-sub">Een uur voor jezelf · betalen ter plaatse</p>
+      <p class="a-sub" id="msSub">Een uur voor jezelf · betalen ter plaatse</p>
     </header>
     <div id="ms" aria-live="polite"><p class="leeg">Even geduld…</p></div>
 
@@ -130,7 +131,7 @@ html.app-modus .ms{padding-top:calc(20px + env(safe-area-inset-top))!important;}
     <h2 class="ms-titel">Cadeaubon</h2>
     <a class="kaart bon-rij" id="bonLink" href="#" target="_blank" rel="noopener">
       <span class="ic" aria-hidden="true">🎁</span>
-      <span><b>Geef een massage cadeau</b><span>Vraag je cadeaubon aan via een bericht aan Gwen</span></span>
+      <span><b>Geef een massage cadeau</b><span id="bonTekst">Vraag je cadeaubon aan via een bericht aan Gwen</span></span>
     </a>
     <section class="ms-hulp">
       <h2>Vragen of een ander moment?</h2>
@@ -148,6 +149,10 @@ html.app-modus .ms{padding-top:calc(20px + env(safe-area-inset-top))!important;}
 var MASSAGE=LESSEN.massage,DAGEN_VOORUIT=21,KEUZE_SLEUTEL='lvr-massage';
 var user=null,soort='',dag='',bezig=false,gekozen=null;
 document.getElementById('bonLink').href=cadeaubonLink('massage');
+// Prijs (LESSEN.massage.prijs in assets/boeken.js): bovenaan, bij elke massage en bij de cadeaubon
+var PRIJS=fmtPrijs(LESSEN.massage.prijs);
+if(PRIJS){document.getElementById('msSub').textContent='Een uur voor jezelf · '+PRIJS+', betalen ter plaatse';
+  if(cadeaubonPrijs('massage')!=null)document.getElementById('bonTekst').textContent='Cadeaubon van '+fmtPrijs(cadeaubonPrijs('massage'))+' · vraag hem aan via een bericht aan Gwen';}
 document.getElementById('hulpWa').href='https://wa.me/'+REGELS.whatsapp+'?text='+encodeURIComponent('Hallo! Ik heb een vraag over een massage.');
 
 function voornaam(n){return String(n||'').trim().split(/\s+/)[0]||'';}
@@ -186,9 +191,7 @@ function teken(){
         '<button class="knop-groot wit knop-klein" onclick="annuleerVraag(\''+b.id+'\')">Annuleren</button></div>';}).join('');
   }
   h+='<h2 class="ms-titel">1. Kies je massage</h2><div class="keuzes">'+MASSAGE.keuzes.map(function(k){var aan=soort===k.naam;
-    return '<button type="button" class="keuze'+(aan?' aan':'')+'" aria-pressed="'+aan+'" onclick="kiesSoort('+esc(JSON.stringify(k.naam))+')"><b>'+esc(k.naam).replace(/(.)massage$/,'$1\u00ADmassage')+'</b></button>';}).join('')+'</div>';
-  var gekozenKeuze=MASSAGE.keuzes.find(function(k){return k.naam===soort;});
-  if(gekozenKeuze)h+='<p class="keuze-uitleg">'+esc(gekozenKeuze.uitleg)+'</p>';
+    return '<button type="button" class="keuze'+(aan?' aan':'')+'" aria-pressed="'+aan+'" onclick="kiesSoort('+esc(JSON.stringify(k.naam))+')"><b>'+esc(k.naam)+'</b><small>'+esc(k.uitleg)+'</small><i>'+MASSAGE.duur+' minuten'+(PRIJS?' · '+PRIJS:'')+'</i></button>';}).join('')+'</div>';
 
   h+='<h2 class="ms-titel">2. Kies een moment</h2>';
   if(!uren.length){
@@ -224,7 +227,7 @@ function kies(slotId){
     '<div><span>Massage</span><b>'+(soort?esc(soort):'<button type="button" class="knop-link" onclick="sluitBlad()" style="background:none;border:none;color:var(--a-accent);font-weight:600;font-family:inherit;cursor:pointer;padding:0;">Kies eerst je massage</button>')+'</b></div>'+
     '<div><span>Wanneer</span><b>'+dagLabel(s.datum)+', '+s.tijd+' – '+s.eind+'</b></div>'+
     '<div><span>Duur</span><b>'+s.les.duur+' minuten</b></div>'+
-    '<div><span>Prijs</span><b>'+(s.les.prijs==null?'Betalen ter plaatse':fmtEuro(s.les.prijs)+', ter plaatse')+'</b></div></div>';
+    '<div><span>Prijs</span><b>'+(s.les.prijs==null?'Betalen ter plaatse':fmtPrijs(s.les.prijs)+', ter plaatse')+'</b></div></div>';
   if(!user){
     h+='<p>Meld je aan om je afspraak te bevestigen. Je keuze blijft bewaard.</p>'+
       '<a class="knop-groot donker" data-focus href="login.html?next='+encodeURIComponent('massage.html?les='+slotId)+'">Aanmelden</a>'+
@@ -272,7 +275,7 @@ function annuleerVraag(id){
 /* ── STARTEN ── */
 klaar(function(u){
   user=u;renderNav();
-  try{var k=JSON.parse(sessionStorage.getItem(KEUZE_SLEUTEL)||'null');if(k){soort=k.soort||'';dag=k.dag||'';}}catch(e){}
+  try{var k=JSON.parse(sessionStorage.getItem(KEUZE_SLEUTEL)||'null');if(k){soort=MASSAGE.keuzes.some(function(m){return m.naam===k.soort;})?k.soort:'';dag=k.dag||'';}}catch(e){}
   var p=new URLSearchParams(location.search).get('les');
   if(p&&/_massage$/.test(p))dag=p.slice(0,10);
   laad().then(function(){if(p&&/_massage$/.test(p))kies(p);});

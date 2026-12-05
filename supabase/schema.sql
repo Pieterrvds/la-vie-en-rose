@@ -1214,7 +1214,7 @@ insert into public.vaste_lesgevers (email, naam, type, extra_lessen) values ('gw
   on conflict (email) do update set naam = excluded.naam, type = excluded.type,
     extra_lessen = (select coalesce(jsonb_agg(distinct x), '[]'::jsonb) from jsonb_array_elements(vaste_lesgevers.extra_lessen || excluded.extra_lessen) x);
 
-insert into public.instellingen (id, config) values (1, '{"lessen":{"yoga":{"naam":"Yoga","duur":60,"max":25,"prijs":15,"stijlen":["Hatha yoga","Vinyasa flow","Yin yoga","Yoga Nidra"]},"kine":{"naam":"Kinesitherapie","duur":45,"max":1,"prijs":40,"binnenkort":true},"groep":{"naam":"Groepsles","duur":60,"max":12,"prijs":15,"binnenkort":true},"massage":{"naam":"Massage","duur":60,"max":1,"prijs":null}},"rooster":{"0":[["10:00","yoga"],["11:30","kine"]],"1":[["09:00","yoga"],["18:00","groep"]],"2":[["09:00","kine"]],"3":[["12:00","yoga"],["17:00","kine"],["18:00","groep"],["19:30","yoga"]],"4":[["16:00","kine"]],"5":[["07:00","yoga"]],"6":[["10:00","yoga"],["16:00","groep"]]},"openingsuren":{"0":["07:00","22:00"],"1":["07:00","22:00"],"2":["07:00","22:00"],"3":["07:00","22:00"],"4":["07:00","22:00"],"5":["07:00","22:00"],"6":["07:00","22:00"]},"gesloten":{},"regels":{"betaaltermijnMin":5,"boekenTotMinVooraf":60,"annulerenTotUurVooraf":24,"maxUrenPerWeek":10,"zaalDuren":[60,90,120]},"zaal":{"prijs":20,"binnenkort":true},"beurtenkaart":{"lessen":["yoga"],"kaarten":[{"beurten":10,"prijs":null}]},"types":{"lid":{"pro":false,"zaal":false,"lessen":[]},"kinesist":{"pro":true,"zaal":true,"lessen":["kine"]},"yoga-instructeur":{"pro":true,"zaal":true,"lessen":["yoga"]},"groepslesgever":{"pro":true,"zaal":true,"lessen":["groep"]},"masseur":{"pro":true,"zaal":true,"lessen":["massage"]}},"verhuur":{"prijzen":{"cafeUur":null,"zaalUur":null},"minUren":2,"minDagenVooraf":7},"migratie":4}'::jsonb)
+insert into public.instellingen (id, config) values (1, '{"lessen":{"yoga":{"naam":"Yoga","duur":60,"max":25,"prijs":7,"stijlen":["Hatha yoga","Vinyasa flow","Yin yoga","Yoga Nidra"]},"kine":{"naam":"Kinesitherapie","duur":45,"max":1,"prijs":40,"binnenkort":true},"groep":{"naam":"Groepsles","duur":60,"max":12,"prijs":15,"binnenkort":true},"massage":{"naam":"Massage","duur":60,"max":1,"prijs":60}},"rooster":{"0":[["10:00","yoga"],["11:30","kine"]],"1":[["09:00","yoga"],["18:00","groep"]],"2":[["09:00","kine"]],"3":[["12:00","yoga"],["17:00","kine"],["18:00","groep"],["19:30","yoga"]],"4":[["16:00","kine"]],"5":[["07:00","yoga"]],"6":[["10:00","yoga"],["16:00","groep"]]},"openingsuren":{"0":["07:00","22:00"],"1":["07:00","22:00"],"2":["07:00","22:00"],"3":["07:00","22:00"],"4":["07:00","22:00"],"5":["07:00","22:00"],"6":["07:00","22:00"]},"gesloten":{},"regels":{"betaaltermijnMin":5,"boekenTotMinVooraf":60,"annulerenTotUurVooraf":24,"maxUrenPerWeek":10,"zaalDuren":[60,90,120]},"zaal":{"prijs":20,"binnenkort":true},"beurtenkaart":{"lessen":["yoga"],"kaarten":[{"beurten":10,"prijs":70}]},"types":{"lid":{"pro":false,"zaal":false,"lessen":[]},"kinesist":{"pro":true,"zaal":true,"lessen":["kine"]},"yoga-instructeur":{"pro":true,"zaal":true,"lessen":["yoga"]},"groepslesgever":{"pro":true,"zaal":true,"lessen":["groep"]},"masseur":{"pro":true,"zaal":true,"lessen":["massage"]}},"verhuur":{"prijzen":{"cafeUur":null,"zaalUur":null},"minUren":2,"minDagenVooraf":7},"migratie":4}'::jsonb)
 on conflict (id) do nothing;
 
 -- ── OMSCHAKELING oktober 2026 ──────────────────────────────────────────
@@ -1294,6 +1294,23 @@ update public.profielen p
   from public.vaste_lesgevers v
  where p.email = v.email and not (p.extra_lessen @> v.extra_lessen);
 alter table public.profielen enable trigger controleer_gewijzigd_profiel;
+
+-- ── OMSCHAKELING december 2026: prijzen ───────────────────────────────
+-- De echte prijzen, dezelfde als in assets/boeken.js: losse yogales € 7, 10-beurtenkaart € 70, massage € 60.
+-- Verandert enkel iets waar de startwaarde er nog staat (yoga 15, massage en 10-beurtenkaart zonder prijs).
+update public.instellingen
+   set config = jsonb_set(config, '{lessen,yoga,prijs}', '7'::jsonb), bijgewerkt = now()
+ where id = 1 and config->'lessen'->'yoga'->>'prijs' = '15';
+update public.instellingen
+   set config = jsonb_set(config, '{lessen,massage,prijs}', '60'::jsonb), bijgewerkt = now()
+ where id = 1 and config->'lessen' ? 'massage' and config->'lessen'->'massage'->>'prijs' is null;
+update public.instellingen
+   set config = jsonb_set(config, '{beurtenkaart,kaarten}', (
+         select jsonb_agg(case when k->>'beurten' = '10' and k->>'prijs' is null then k || '{"prijs":70}'::jsonb else k end order by n)
+           from jsonb_array_elements(config->'beurtenkaart'->'kaarten') with ordinality t(k, n))),
+       bijgewerkt = now()
+ where id = 1 and exists (select 1 from jsonb_array_elements(coalesce(config->'beurtenkaart'->'kaarten', '[]'::jsonb)) k
+                           where k->>'beurten' = '10' and k->>'prijs' is null);
 
 -- ── MELDINGEN: AUTOMATISCH VERSTUREN ───────────────────────────────────
 -- pg_net (internetverzoeken vanuit de database) en pg_cron (taken op een vast uur).

@@ -205,6 +205,7 @@ klaar(function(u){
   // lessen met een beurtenkaart reserveer je op de eenvoudige yogapagina
   if(slot&&metBeurt(slot.lesId)){location.replace('yoga.html?les='+encodeURIComponent(slot.id));return;}
   if(slot&&slot.lesId==='massage'){location.replace('massage.html?les='+encodeURIComponent(slot.id));return;}
+  if(slot&&bijLevelup(slot.lesId))return foutScherm('Boeken bij LEVEL-UP',esc(slot.les.naam)+' gaat door in de sportzaal achteraan. Je boekt ze op de website van LEVEL-UP.','<a class="btn btn-primary" href="'+levelupLink()+'" target="_blank" rel="noopener">Naar LEVEL-UP ↗</a>');
   if(slot&&isBinnenkort(slot.lesId))return foutScherm('Binnenkort online',esc(slot.lesId==='zaal'?'Zaalhuur':slot.les.naam)+' kan je binnenkort online boeken. Voorlopig kan je enkel yoga online reserveren.','<a class="btn btn-primary" href="yoga.html">Naar yoga reserveren</a>');
   if(!slot)return render();
   var dag=new Date(slot.datum);

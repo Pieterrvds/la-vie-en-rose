@@ -17,7 +17,7 @@ eigen foto's van de yogazaal en de massageruimte (`assets/img/`).
 |---|---|
 | `index.html` | Hoofdpagina (over ons, rooster, lessen, cadeaubon, LEVEL-UP, evenementen, café huren, contact) |
 | `yoga.html` | **Yoga reserveren**: eenvoudige pagina voor de gsm (grote tekst en knoppen), met aanmelden, beurtenkaart en reservaties op één plek |
-| `massage.html` | **Massage reserveren** (website en app): kies je massage (ontspanning, sport, rug/nek/schouders, voetreflex) en een vrij uur, 60 min, betalen ter plaatse. Je komende afspraken en annuleren staan op dezelfde pagina |
+| `massage.html` | **Massage reserveren** (website en app): kies je massage (Chinese rug- en nekmassage of relaxmassage) en een vrij uur, 60 min, € 60, betalen ter plaatse. Je komende afspraken en annuleren staan op dezelfde pagina |
 | `huren.html` | **Café huren voor een evenement** (trouwfeest, babyborrel, verjaardag, vergadering, …): vragenlijst in 5 stappen met live controle of het tijdslot vrij is, en *Mijn aanvragen* met de status |
 | `app.html` | **Startscherm van de app** (begroeting, volgende les, beurten, grote knoppen voor yoga en café huren) |
 | `beurten.html` | Beurtenkaarten voor de yoga-lesgever en de beheerder: betalingen bevestigen, beurten geven, deelnemers per les |
@@ -37,7 +37,9 @@ dat al ingevuld is; betalen en afhalen gebeurt ter plaatse. De bonnen (nu *10 yo
 *Een massage*) en het nummer staan in `assets/boeken.js` (`CADEAUBON`).
 
 **LEVEL-UP (de sportzaal achteraan).** De hoofdpagina heeft een donker blok `#levelup` met de knoppen
-*Boek een trainer* en *Ontdek LEVEL-UP*; de kaart *Groepslessen* boekt rechtstreeks bij LEVEL-UP. Verder
+*Boek een trainer* en *Ontdek LEVEL-UP*; de kaarten *Kinesitherapie* en *Groepslessen* verwijzen naar
+LEVEL-UP (`levelup:true` bij de les in `LESSEN`: in het rooster staat dan *bij LEVEL-UP* in plaats van
+*binnenkort*). Verder
 staat de link in *Over ons*, het menu op de gsm, de voettekst van elke pagina en in de app onder
 *Ontdek*. Alle links openen de LEVEL-UP-website in een nieuw tabblad. Het adres staat op één plek:
 `LEVELUP.url` in `assets/boeken.js` (`assets/site.js` heeft hetzelfde adres als reserve voor pagina's
@@ -58,8 +60,8 @@ aanmaken van een account, daarna goedgekeurd door de beheerder) zelf in het roos
 `account.html` → **Mijn lessen**; de beheerder kan dat ook in `beheer.html` → **🗓️ Rooster**
 (sleep *Massage* in de kalender). Elk uur is één afspraak. Bij een nieuwe afspraak krijgt de
 therapeut van dat uur een melding op de gsm, en in **Mijn lessen** staat de lijst met naam,
-soort massage en opmerking. De prijs is "ter plaatse"; de soorten en uitleg pas je aan in
-`assets/boeken.js` (`LESSEN.massage.keuzes`).
+soort massage en opmerking. De prijs (`LESSEN.massage.prijs`, nu € 60, betalen ter plaatse) en de soorten
+met hun uitleg (`LESSEN.massage.keuzes`) pas je aan in `assets/boeken.js`.
 
 **Gwen Deryck** is yoga-instructeur én geeft massage. Zulke extra lessen staan per persoon in de
 kolom `extra_lessen` (tabel `profielen`, en voor vaste lesgevers in `vaste_lesgevers`). Gwen zet zo
@@ -83,9 +85,10 @@ Een uur in het rooster is dan `[uur, les, id lesgever, naam lesgever]`.
 elke groepsles een balkje (bv. 5/16). In Beheer → Reservaties staat per les wie er komt, en
 lesgevers zien de bezetting van hun eigen lessen bij *Mijn account*.
 
-**Voorlopig enkel yoga online.** Kinesitherapie, groepslessen en zaalhuur staan wel op de website,
-maar als *binnenkort* (`binnenkort:true` bij de les in `LESSEN` en bij `ZAAL`). Zet je dat op
-`false` (of haal het weg) en stuur je de regels naar de database, dan kan je ze weer online boeken.
+**Online boeken: yoga en massage.** Kinesitherapie en groepslessen gaan door bij LEVEL-UP en zaalhuur
+volgt later: ze staan wel op de website, maar je kan ze hier niet boeken (`binnenkort:true` bij de les
+in `LESSEN` en bij `ZAAL`). Zet je dat op `false` (of haal het weg) en stuur je de regels naar de
+database, dan kan je ze weer online boeken.
 Ook de evenementen en de foto's dragen een *binnenkort*-melding.
 
 **Beurtenkaart (yoga).** Een les uit `BEURTENKAART.lessen` reserveren kost 1 beurt:
@@ -120,6 +123,12 @@ De prijzen per uur (leeg = prijs op aanvraag), het minimum aantal uren en hoevee
 pas je aan in Beheer → 🎉 Evenementen → *Prijzen en regels*. De soorten feest staan in `VERHUUR.soorten`.
 
 De kaarten en hun prijs staan in `BEURTENKAART.kaarten` (`prijs:null` = "vraag de prijs aan Gwen").
+
+**Prijzen.** De website toont de prijzen uit `assets/boeken.js`: een losse yogales (`LESSEN.yoga.prijs`,
+€ 7), de 10-beurtenkaart (`BEURTENKAART.kaarten`, € 70) en een massage (`LESSEN.massage.prijs`, € 60).
+De cadeaubon volgt die prijzen vanzelf. Zet een prijs op `null` om hem niet te tonen. Wijzig je een
+prijs, pas hem dan ook aan in de database (`instellingen.config`, zie *OMSCHAKELING december 2026* in
+`supabase/schema.sql`): de database schrijft dat bedrag bij elke nieuwe reservatie of kaart.
 
 De rest staat bovenaan in **`assets/boeken.js`**:
 
