@@ -1,6 +1,7 @@
-/* La Vie en Rose – installeerbare app (PWA). Op elke pagina geladen (in <head>, met defer).
+/* La Vie en Rose – installeerbare app (PWA) en bediening op de gsm. Op elke pagina geladen (in <head>, met defer).
    - registreert de service worker (sw.js: werkt ook even zonder internet)
-   - in de geïnstalleerde app: tabbalk onderaan (Start, Yoga, Huren, Mijn), zoals op de gsm gewoon is
+   - op de gsm en in de app: tabbalk onderaan (Start, Yoga, Massage, Huren, Mijn; getekend door assets/splash.js)
+     en vegen naar links of rechts: de pagina volgt je vinger en haar buur schuift mee (zie "GSM" hieronder)
    - op de website: knop "Installeer de app" (Android: meteen; iPhone: korte uitleg met de Deel-knop)
    Zelf oproepen: installeerApp() (bv. vanuit een knop). */
 (function(){
@@ -10,7 +11,7 @@
   var iosSafari=ios&&/Safari/i.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
   var uitgesteld=null;   // Android/Chrome: het installatievenster van de browser
 
-  if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  if('serviceWorker' in navigator&&location.protocol!=='file:'&&!(window.LVR_TABS&&LVR_TABS.buur)){
     window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
   }
   if(standalone)document.documentElement.classList.add('app-modus');
@@ -19,18 +20,13 @@
   function lees(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 
   var CSS=
-    /* tabbalk in de app */
-    'html.app-modus body{padding-bottom:calc(84px + env(safe-area-inset-bottom));}'+
+    /* in de app: wat enkel bij de website hoort, valt weg */
     'html.app-modus .wa,html.app-modus .yoga-balk,html.app-modus .cursor,html.app-modus .cursor-ring,html.app-modus #petalCanvas{display:none!important;}'+
     '[data-app-installeer][hidden]{display:none!important;}'+
     /* in de app enkel de tabbalk onderaan: de menubalk bovenaan valt weg en de pagina schuift op */
     'html.app-modus #nav,html.app-modus #mobMenu,html.app-modus .progress-bar,html.app-modus footer{display:none!important;}'+
     'html.app-modus .yg,html.app-modus .hu,html.app-modus .st{padding-top:calc(22px + env(safe-area-inset-top))!important;}'+
     'html.app-modus .page-hero{padding-top:calc(3.5rem + env(safe-area-inset-top))!important;}'+
-    '.app-tabs{position:fixed;left:0;right:0;bottom:0;z-index:1100;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:calc(70px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid rgba(61,32,7,.12);box-shadow:0 -6px 24px rgba(61,32,7,.06);font-family:Nunito,system-ui,sans-serif;}'+
-    '.app-tabs a{min-width:0;white-space:nowrap;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:#6E5641;font-size:13px;font-weight:700;-webkit-tap-highlight-color:transparent;}'+
-    '.app-tabs a[aria-current]{color:#3F6B34;font-weight:800;}'+
-    '.app-tabs svg{width:26px;height:26px;}'+
     /* installatiekaart */
     '.app-inst{position:fixed;left:12px;right:12px;bottom:12px;z-index:1150;max-width:460px;margin:0 auto;background:#fff;border:2px solid rgba(61,32,7,.14);border-radius:20px;box-shadow:0 14px 40px rgba(40,20,5,.25);padding:14px 14px 14px 16px;display:flex;align-items:center;gap:12px;font-family:Nunito,system-ui,sans-serif;color:#2E1A08;}'+
     '.app-inst img{width:52px;height:52px;border-radius:14px;flex-shrink:0;}'+
@@ -43,28 +39,8 @@
     '.app-uitleg ol{margin:.4rem 0 1rem 1.3rem;padding:0;}.app-uitleg li{margin-bottom:.6rem;}'+
     '.app-uitleg .deel{display:inline-flex;vertical-align:-6px;width:30px;height:30px;border-radius:8px;background:#fff;border:1.5px solid rgba(61,32,7,.2);align-items:center;justify-content:center;color:#1D6FE0;}'+
     '.app-uitleg button{width:100%;min-height:58px;border:none;border-radius:16px;background:#3F6B34;color:#fff;font-size:1.1rem;font-weight:800;font-family:inherit;cursor:pointer;}'+
-    '@media(max-width:700px){body:has(.yoga-balk) .app-inst{bottom:84px;}}'+
+    '@media(max-width:760px){.app-inst{bottom:calc(82px + env(safe-area-inset-bottom));}}'+
     '@media(min-width:700px){.app-uitleg-bg{align-items:center;}.app-uitleg{border-radius:26px;}}';
-
-  var IC={
-    start:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
-    yoga:'<circle cx="12" cy="5" r="2"/><path d="M4 12c3 0 5-2 8-2s5 2 8 2M12 10v5l-4 5M12 15l4 5"/>',
-    huren:'<path d="M8 3h8l-1 7a3 3 0 0 1-6 0z"/><path d="M12 13v7M8 21h8"/>',
-    massage:'<path d="M12 21c-4-2.5-7-5.5-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 12c0 3.5-3 6.5-7 9z"/><path d="M9 13c1 1 2 1.5 3 1.5s2-.5 3-1.5"/>',
-    mijn:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'
-  };
-  function svg(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[n]+'</svg>';}
-
-  function tabbalk(){
-    var pagina=(location.pathname.split('/').pop()||'index.html');
-    var tabs=[['app.html','start','Start',['app.html','index.html','fotos.html']],['yoga.html','yoga','Yoga',['yoga.html','boeken.html','reserveren.html','betalen.html']],
-      ['massage.html','massage','Massage',['massage.html']],['huren.html','huren','Huren',['huren.html']],['account.html','mijn','Mijn',['account.html','login.html','beurten.html','beheer.html']]];
-    // een div met role=navigation: de site geeft elk <nav>-element de stijl van de menubalk bovenaan
-    var nav=document.createElement('div');nav.className='app-tabs';nav.setAttribute('role','navigation');nav.setAttribute('aria-label','Hoofdmenu');
-    nav.innerHTML=tabs.map(function(t){var nu=t[3].indexOf(pagina)>=0;
-      return '<a href="'+t[0]+'"'+(nu?' aria-current="page"':'')+'>'+svg(t[1])+t[2]+'</a>';}).join('');
-    document.body.appendChild(nav);
-  }
 
   // Installatiekaart: enkel op de gsm-pagina's waar het zin heeft, en niet meer na "nee" (30 dagen)
   var KAART_PAGINAS=['','index.html','yoga.html','massage.html','huren.html','account.html','app.html'];
@@ -207,12 +183,233 @@
     '.meld-fout{color:#A33A3A!important;font-weight:600;}.meld-fout:empty{display:none;}.meld-fout.ok{color:#3B6A38!important;}';
 
 
+  /* ── GSM: VEGEN VAN PAGINA NAAR PAGINA ──
+     Start · Yoga · Massage · Huren · Mijn liggen naast elkaar. Tik in de tabbalk of veeg zijwaarts: de pagina volgt je
+     vinger en haar buur schuift mee; laat los voorbij een derde van het scherm (of geef een veeg) en ze schuift door,
+     anders veert ze terug. De buurpagina's zijn echte pagina's: ze worden even na het laden klaargezet in een kader
+     buiten beeld (.lvr-buur, assets/site.css). Na het vegen opent de browser de echte pagina; het beeld van de buur
+     blijft staan tot die haar gegevens heeft (assets/splash.js), zodat er geen flits is.
+     Niet vegen: op iets dat zelf zijwaarts schuift (de dagen bij massage, de foto's van de evenementen), in een
+     invulveld, met een venster of het menu open, en niet vanaf de rand van het scherm (daar zit "terug" van de gsm).
+     "Minder beweging" op de gsm: niets volgt je vinger; een duidelijke veeg wisselt meteen van pagina.
+     Een eigen onderdeel uitsluiten: geef het het attribuut data-no-swipe. */
+  var T=window.LVR_TABS||{lijst:[],nu:-1,hier:-1,buur:false};
+  var BUUR=!!T.buur;
+  var html=document.documentElement;
+  var GSM=window.matchMedia?matchMedia('(max-width: 760px)'):{matches:false};
+  var STIL=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+  var KAN_SCHUIVEN='translate' in html.style;
+  var buren={},sleep=null,vinger=null,beeld=0,oud=false,verversTimer=0;
+
+  function veegActief(){return !BUUR&&T.hier>=0&&(GSM.matches||standalone);}
+  function tabBalk(){return document.querySelector('.app-tabs');}
+  function merkTab(i){
+    var b=tabBalk();if(!b)return;
+    [].forEach.call(b.querySelectorAll('a'),function(a,n){if(n===i)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  }
+  // het briefje voor de volgende pagina (zie "Paginawissel" in assets/splash.js)
+  function zetBriefje(url,hoe){try{sessionStorage.setItem('lvr-veeg',JSON.stringify({naar:url,hoe:hoe,t:Date.now()}));}catch(e){}}
+  function vensterOpen(){
+    return !!document.querySelector('.blad-bg.open,.modal-bg.open,.re-modal-bg.open,.mob-menu.open,.lightbox.open,.app-uitleg-bg,dialog[open]')||
+      document.body.classList.contains('re-slepen');
+  }
+  function zuinig(){var c=navigator.connection;return !!(c&&(c.saveData||/(^|-)2g$/.test(c.effectiveType||'')));}
+
+  // De buur links (-1) of rechts (1) klaarzetten. De homepagina is te zwaar om klaar te zetten: daar enkel haar naam.
+  function maakBuur(stap){
+    var t=T.lijst[T.hier+stap];if(!t)return null;
+    var vak=document.createElement('div');vak.className='lvr-buur'+(stap<0?' links':'');vak.setAttribute('aria-hidden','true');
+    try{vak.inert=true;}catch(e){}
+    vak.innerHTML='<div class="lvr-buur-naam">'+T.icoon(t.ic)+'<span>'+t.naam+'</span></div>';
+    var b={vak:vak,tab:t,stap:stap,klaar:false,frame:null};
+    if(t.url!=='index.html'&&KAN_SCHUIVEN&&!STIL.matches&&!zuinig()){
+      var f=document.createElement('iframe');f.name='lvr-buur';f.tabIndex=-1;f.title='';f.setAttribute('aria-hidden','true');
+      f.addEventListener('load',function(){
+        var w=null;try{w=f.contentWindow;void w.document;}catch(e){return;}
+        var af=function(){setTimeout(function(){b.klaar=true;vak.classList.add('klaar');},350);};
+        if(w.klaar)w.klaar(af);else af();
+      });
+      f.src=t.url;vak.appendChild(f);b.frame=f;
+    }
+    document.body.appendChild(vak);buren[stap]=b;return b;
+  }
+  function zetBurenKlaar(){
+    if(!veegActief()||!KAN_SCHUIVEN||STIL.matches||zuinig())return;
+    if(!('ontouchstart' in window)&&!(navigator.maxTouchPoints>0))return;
+    [-1,1].forEach(function(st){if(!buren[st])maakBuur(st);});
+  }
+  // Na een wijziging (reservatie, beurtenkaart …) tonen de buren oude gegevens: opnieuw laden zodra het rustig is
+  function ververs(){
+    clearTimeout(verversTimer);
+    verversTimer=setTimeout(function(){
+      if(!oud||document.hidden)return;
+      if(sleep||vinger||vensterOpen()){ververs();return;}
+      oud=false;
+      [-1,1].forEach(function(st){var b=buren[st];if(!b||!b.frame)return;
+        b.klaar=false;b.vak.classList.remove('klaar');
+        try{b.frame.contentWindow.location.reload();}catch(e){b.frame.src=b.tab.url;}});
+    },2500);
+  }
+
+  // Twee pagina's naast elkaar zolang de ene naar de andere schuift. naar(p): 0 = nog de oude pagina, 1 = de nieuwe.
+  function openSleep(stap){
+    var b=buren[stap]||maakBuur(stap);if(!b)return null;
+    var breed=window.innerWidth,hoog=window.innerHeight;
+    // alles van deze pagina dat in beeld staat, schuift mee; de tabbalk blijft staan
+    var mee=[].filter.call(document.body.children,function(el){
+      if(/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(el.tagName)||el.classList.contains('app-tabs')||el.classList.contains('lvr-buur'))return false;
+      var r=el.getBoundingClientRect();return (r.width>0||r.height>0)&&r.bottom>-60&&r.top<hoog+60;});
+    var alle=mee.concat([b.vak]),gedaan=false,timer=0;
+    html.classList.add('lvr-sleept');b.vak.classList.add('zicht');
+    mee.forEach(function(el){el.style.willChange='translate';});   // elk onderdeel als één laag: vloeiend schuiven
+    var s={stap:stap,buur:b,breed:breed,p:0,
+      naar:function(p){
+        s.p=p;var a=(-stap*p*breed)+'px 0',n=(stap*(1-p)*breed)+'px 0';
+        for(var i=0;i<mee.length;i++)mee[i].style.translate=a;
+        b.vak.style.translate=n;
+      },
+      // loslaten: doorschuiven naar de nieuwe pagina (door) of terug naar de oude, en dan opruimen
+      los:function(door,ms){
+        if(gedaan)return;ms=ms||260;
+        if(door)merkTab(T.hier+stap);
+        alle.forEach(function(el){el.style.transition='translate '+ms+'ms cubic-bezier(.22,.75,.25,1)';});
+        void b.vak.offsetWidth;
+        s.naar(door?1:0);
+        timer=setTimeout(function(){s.einde(door);},ms+40);
+      },
+      einde:function(door){
+        if(gedaan)return;gedaan=true;clearTimeout(timer);
+        if(!door){s.ruim();return;}
+        // de buur staat nu in beeld en blijft staan tot de browser de echte pagina toont
+        alle.forEach(function(el){el.style.transition='';});
+        zetBriefje(b.tab.url,b.klaar?'vast':'los');
+        location.href=b.tab.url;
+      },
+      ruim:function(){
+        gedaan=true;clearTimeout(timer);
+        alle.forEach(function(el){el.style.translate='';el.style.transition='';});
+        mee.forEach(function(el){el.style.willChange='';});
+        b.vak.classList.remove('zicht');html.classList.remove('lvr-sleept');
+        merkTab(T.nu);if(sleep===s)sleep=null;
+      }
+    };
+    s.naar(0);sleep=s;return s;
+  }
+
+  // Schuift dit onderdeel zelf zijwaarts, of is het een invulveld? Dan niet vegen.
+  function zijwaarts(el){
+    for(var n=el;n&&n!==document.body&&n.nodeType===1;n=n.parentElement){
+      if(n.matches('input,textarea,select,[contenteditable],[data-no-swipe],iframe,canvas.re-canvas,.re-wrap,.app-tabs'))return true;
+      if(n.scrollWidth>n.clientWidth+8&&/auto|scroll/.test(getComputedStyle(n).overflowX))return true;
+    }
+    return false;
+  }
+  function laatVallen(){   // de vinger is weg zonder beslissing: terug naar de oude pagina
+    if(vinger&&vinger.sleep){cancelAnimationFrame(beeld);vinger.sleep.los(false,180);}
+    vinger=null;
+  }
+  function gaNaar(stap){   // zonder schuiven (minder beweging)
+    var t=T.lijst[T.hier+stap];if(!t)return;
+    zetBriefje(t.url,'los');merkTab(T.hier+stap);location.href=t.url;
+  }
+  function veegBediening(){
+    // terwijl een pagina schuift, doet een tik erop niets
+    document.addEventListener('click',function(e){
+      if(sleep&&!(e.target.closest&&e.target.closest('.app-tabs'))){e.preventDefault();e.stopPropagation();}
+    },true);
+    document.addEventListener('touchstart',function(e){
+      if(vinger&&vinger.sleep){laatVallen();return;}
+      vinger=null;
+      if(!veegActief()||e.touches.length!==1||sleep||vensterOpen())return;
+      var t=e.touches[0];
+      if(t.clientX<24||t.clientX>window.innerWidth-24||zijwaarts(e.target))return;
+      vinger={x:t.clientX,y:t.clientY,om:Date.now(),sleep:null,stap:0,x0:0,ver:0,spoor:[]};
+    },{passive:true});
+    document.addEventListener('touchmove',function(e){
+      if(!vinger)return;
+      if(e.touches.length!==1){laatVallen();return;}   // knijpen (zoomen)
+      var t=e.touches[0],dx=t.clientX-vinger.x,dy=t.clientY-vinger.y,ax=Math.abs(dx),ay=Math.abs(dy);
+      if(!vinger.sleep){
+        if(STIL.matches||!KAN_SCHUIVEN){if(ay>24&&ay>ax)vinger=null;return;}   // geen beweging gewenst: beslissen bij het loslaten
+        if(!e.cancelable||(ay>10&&ay>=ax)){vinger=null;return;}                // omhoog of omlaag scrollen
+        if(ax<10||ax<ay*1.3)return;                                            // nog niet duidelijk
+        var stap=dx<0?1:-1;                                                    // naar links vegen = de pagina rechts
+        var s=T.lijst[T.hier+stap]?openSleep(stap):null;
+        if(!s){vinger=null;return;}
+        vinger.sleep=s;vinger.stap=stap;vinger.x0=t.clientX;
+      }
+      if(e.cancelable)e.preventDefault();
+      vinger.ver=Math.max(0,Math.min(vinger.sleep.breed,(vinger.x0-t.clientX)*vinger.stap));
+      vinger.spoor.push([e.timeStamp,vinger.ver]);
+      if(vinger.spoor.length>12)vinger.spoor.shift();
+      cancelAnimationFrame(beeld);
+      beeld=requestAnimationFrame(function(){if(vinger&&vinger.sleep)vinger.sleep.naar(vinger.ver/vinger.sleep.breed);});
+    },{passive:false});
+    document.addEventListener('touchend',function(e){
+      if(!vinger)return;
+      var v=vinger;vinger=null;
+      if(!v.sleep){   // geen beweging gewenst: een duidelijke veeg wisselt meteen van pagina
+        if(!STIL.matches&&KAN_SCHUIVEN)return;
+        var t=e.changedTouches[0],dx=t.clientX-v.x,dy=t.clientY-v.y;
+        if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.8||Date.now()-v.om>800)return;
+        gaNaar(dx<0?1:-1);
+        return;
+      }
+      cancelAnimationFrame(beeld);
+      var s=v.sleep,p=v.ver/s.breed;
+      s.naar(p);
+      // hoe snel de vinger op het einde ging (px per ms, in de richting van de nieuwe pagina)
+      var b=v.spoor[v.spoor.length-1],a=null;
+      if(b)for(var i=0;i<v.spoor.length;i++)if(b[0]-v.spoor[i][0]<150){a=v.spoor[i];break;}
+      var snel=a&&b[0]>a[0]&&e.timeStamp-b[0]<100?(b[1]-a[1])/(b[0]-a[0]):0;
+      var door=snel>0.3?v.ver>12:snel<-0.3?false:p>0.33;
+      var rest=(door?1-p:p)*s.breed;
+      s.los(door,Math.round(Math.max(140,Math.min(320,rest/Math.max(Math.abs(snel),1.1)))));
+    },{passive:true});
+    document.addEventListener('touchcancel',laatVallen,{passive:true});
+  }
+
+  function gsm(){
+    var balk=tabBalk();
+    if(BUUR||!balk)return;
+    document.body.appendChild(balk);   // getekend in <html> (assets/splash.js); hoort onderaan de pagina
+    // Tik in de tabbalk: naar een buur die klaarstaat schuift de pagina zelf; anders laat de browser de pagina's wisselen
+    balk.addEventListener('click',function(e){
+      var a=e.target.closest&&e.target.closest('a[data-tab]');
+      if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+      var i=+a.getAttribute('data-tab'),t=T.lijst[i];
+      if(i===T.hier){e.preventDefault();window.scrollTo({top:0,behavior:STIL.matches?'auto':'smooth'});return;}   // al hier: naar boven
+      if(sleep){e.preventDefault();return;}
+      if(!(GSM.matches||standalone)||T.nu<0||i===T.nu)return;
+      var stap=i-T.hier,b=T.hier>=0&&Math.abs(stap)===1?buren[stap]:null;
+      if(b&&b.klaar&&KAN_SCHUIVEN&&!STIL.matches&&!vensterOpen()){
+        e.preventDefault();
+        var s=openSleep(stap);void document.body.offsetWidth;s.los(true,300);
+        return;
+      }
+      zetBriefje(t.url,i>T.nu?'next':'prev');
+    });
+    if(T.hier<0)return;
+    veegBediening();
+    var straks=function(){setTimeout(function(){(window.requestIdleCallback||function(f){setTimeout(f,200);})(zetBurenKlaar);},900);};
+    if(window.klaar)klaar(straks);else straks();
+    document.addEventListener('lvr-gewijzigd',function(){oud=true;ververs();});
+    document.addEventListener('visibilitychange',function(){if(!document.hidden&&oud)ververs();});
+    // terug via de knop van de gsm: de pagina komt uit het geheugen zoals ze bij het vertrek stond
+    window.addEventListener('pageshow',function(e){
+      if(!e.persisted)return;
+      if(sleep)sleep.ruim();
+      html.classList.remove('lvr-sleept');merkTab(T.nu);
+      oud=true;ververs();
+    });
+  }
+
   function start(){
     var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
     knoppen();
-    if(standalone)tabbalk();
-    else if(iosSafari)setTimeout(toonKaart,2500);   // iPhone kent geen installatievenster: kaart met uitleg
-    if(window.klaar)klaar(function(u){if(u)Meldingen.synchroniseer();});
+    gsm();
+    if(!standalone&&iosSafari&&!BUUR)setTimeout(toonKaart,2500);   // iPhone kent geen installatievenster: kaart met uitleg
+    if(window.klaar&&!BUUR)klaar(function(u){if(u)Meldingen.synchroniseer();});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

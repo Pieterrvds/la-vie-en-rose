@@ -4,7 +4,19 @@
    Het adres en de publishable key staan bovenaan in assets/boeken.js. */
 
 // Als de Supabase-bibliotheek niet kon laden (netwerkstoring), blijft de site bruikbaar met een melding.
-var sb=window.supabase?supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+// Elke geslaagde wijziging in de database wordt aan de pagina gemeld (gebeurtenis 'lvr-gewijzigd'):
+// op de gsm laadt assets/app.js dan de buurpagina's opnieuw, zodat ze bij het vegen de nieuwe toestand tonen.
+var _LEES_RPC=/\/rpc\/(is_admin|bezetting|aantal_leden|mijn_afspraken|mijn_beurten|beurten_overzicht|zoek_klanten|deelnemers|verhuur_vrij|push_sleutel)(\?|$)/;
+function _fetch(url,opties){
+  var p=fetch(url,opties);
+  try{
+    var m=String((opties&&opties.method)||(url&&url.method)||'GET').toUpperCase(),u=String((url&&url.url)||url);
+    if(m!=='GET'&&m!=='HEAD'&&u.indexOf('/rest/v1/')>=0&&!_LEES_RPC.test(u))
+      p.then(function(r){if(r&&r.ok)document.dispatchEvent(new Event('lvr-gewijzigd'));},function(){});
+  }catch(e){}
+  return p;
+}
+var sb=window.supabase?supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:_fetch}}):null;
 var GEEN_VERBINDING='Geen verbinding met de server. Controleer je internet en probeer opnieuw.';
 var DB={user:null,herstel:false};
 

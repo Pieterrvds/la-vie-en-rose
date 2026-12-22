@@ -153,11 +153,33 @@ ook bij *Mijn account* en onderaan de hoofdpagina.
 - `sw.js`: service worker. Pagina's komen altijd eerst van het internet (dus altijd de nieuwste versie);
   zonder internet tonen bezochte pagina's uit het geheugen, anders `offline.html`. De database gaat nooit via de cache.
   Verhoog `VERSIE` als je de lijst met bestanden aanpast.
-- `assets/app.js`: registreert de service worker, toont in de app de **tabbalk onderaan** (Start, Yoga, Huren, Mijn)
-  en de installatieknop op de website.
+- `assets/app.js`: registreert de service worker, regelt het **vegen** op de gsm (zie hieronder)
+  en toont de installatieknop op de website.
+- `assets/splash.js`: tekent de **tabbalk onderaan** (Start, Yoga, Massage, Huren, Mijn) en het laadscherm van de app.
 - `icons/`: app-icoon met de roos van het laadscherm (`roos-512`, `roos-192`, Apple `roos-180`, favicon `roos-32`, en `roos.svg` als bron) en `badge-96` voor de statusbalk.
 
 Een update van de website is meteen ook een update van de app: niets opnieuw installeren.
+
+### Tabbalk en vegen op de gsm
+
+Op elke gsm (website én app) staat onderaan een tabbalk: **Start · Yoga · Massage · Huren · Mijn**. Op een computer
+is ze er niet. Die vijf pagina's liggen naast elkaar: **veeg naar links of rechts** en de pagina volgt je vinger,
+terwijl haar buur mee in beeld schuift. Laat je los voorbij een derde van het scherm (of geef je een korte, snelle veeg),
+dan schuift ze door; anders veert ze terug. Een tik in de tabbalk doet hetzelfde; een tik op de tab waar je al bent,
+brengt je terug naar boven.
+
+- De volgorde en de pagina's per tab staan bovenaan in `assets/splash.js` (`TABS`). *Start* is op de website de
+  homepagina en in de app het startscherm (`app.html`).
+- De buurpagina's zijn echte pagina's: even na het laden zet `assets/app.js` ze klaar in een kader buiten beeld
+  (`.lvr-buur` in `assets/site.css`). Na het vegen opent de browser de echte pagina; het beeld van de buur blijft staan
+  tot die haar gegevens heeft, dus zonder flits. De homepagina is te zwaar om klaar te zetten: daar schuift enkel haar naam mee.
+- Na elke wijziging in de database (reservatie, beurtenkaart …) meldt `assets/db.js` dat met de gebeurtenis
+  `lvr-gewijzigd`; de buurpagina's worden dan opnieuw geladen, zodat ze de nieuwe toestand tonen.
+- **Niet vegen**: op iets dat zelf zijwaarts schuift (de dagen bij massage, de foto's van de evenementen, de tabs van
+  *Mijn account*), in een invulveld, met een venster of het menu open, en niet vanaf de rand van het scherm
+  (daar zit het "terug"-gebaar van de gsm). Een eigen onderdeel uitsluiten: geef het het attribuut `data-no-swipe`.
+- Staat op de gsm **"Minder beweging"** aan, dan volgt niets je vinger: een duidelijke veeg wisselt meteen van pagina.
+- Andere pagina's (rooster, betalen, aanmelden, beheer …) hebben wel de tabbalk, maar daar veeg je niet.
 
 ### Meldingen op de gsm
 

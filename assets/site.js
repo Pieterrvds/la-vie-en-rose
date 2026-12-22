@@ -63,13 +63,15 @@
   window.addEventListener('DOMContentLoaded',onScroll);
 
   // <body data-rustig>: rustige pagina (geen vallende blaadjes), bv. de eenvoudige yogapagina
-  var reduced=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)||body.hasAttribute('data-rustig');
+  // ook rustig als de pagina als voorbeeld naast een andere staat (vegen op de gsm, zie assets/app.js)
+  var buur=!!(window.LVR_TABS&&LVR_TABS.buur);
+  var reduced=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)||body.hasAttribute('data-rustig')||buur;
 
   /* Cursor */
   var cur=document.getElementById('cursor'),ring=document.getElementById('cursorRing');
   var mx=-100,my=-100,rx=-100,ry=-100;
   document.addEventListener('mousemove',function(e){mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
-  (function animRing(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing);})();
+  if(!buur)(function animRing(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing);})();
   var HOVER='a,button,label,.slot,.chip,.card-hover,.gallery-item';
   document.addEventListener('mouseover',function(e){
     var on=!!(e.target.closest&&e.target.closest(HOVER));
