@@ -242,12 +242,44 @@ Accounts en reservaties staan in Supabase (project `asogwgjyurkcciaamhld`, regio
   (status `intern`: geen betaling, geen weeklimiet, ook buiten de openingsuren; wel geen
   overlap met lessen of zaalhuur). Trainers zien dan "Zaal bezet", leden zien niets.
 - Lesgevers zetten hun uren via de functie `zet_mijn_uren`: de server vervangt enkel hun eigen
-  uren en controleert lessoort, openingsuren, gesloten periodes en overlap.
+  uren en controleert lessoort, openingsuren, gesloten periodes en overlap. **Verschuift** een
+  lesgever een uur, dan verhuizen de komende reservaties mee naar het nieuwe uur (zelfde week) en
+  krijgen de deelnemers een melding. **Schrapt** ze een uur, dan blijven de reservaties bestaan:
+  de deelnemers krijgen een melding en de lesgever ziet hen met een ⚠️ (yoga: `beurten.html` →
+  Deelnemers → *Niet meer in het rooster*; massage: Mijn lessen → Geboekte afspraken, met een
+  knop *Annuleren*).
+- **Nooit dubbel geboekt.** Elke reservatie wordt op de server één voor één gecontroleerd: het
+  maximum per les, één reservatie per persoon per les, geen twee massages die overlappen, geen
+  les tijdens een bevestigd evenement of een activiteit van de beheerder. Dezelfde controles
+  gelden als de beheerder of een lesgever een reservatie verplaatst. Tijdstippen worden op de
+  minuut afgerond.
+- **Boekingsperiode.** Boeken kan `REGELS.wekenVooruit` weken vooruit (nu 6, de lopende week
+  meegeteld); yoga, massage, het weekrooster en de server gebruiken dezelfde grens.
+- **Massage** is meteen bevestigd (betalen ter plaatse); de massagetherapeut krijgt een melding.
+- **Tijd.** Alle uren op de website zijn Belgische tijd, ook als de gsm of computer van de
+  bezoeker op een andere tijdzone staat (hulpfuncties `beTijd`, `beKlok`, `nuBe` in
+  `assets/boeken.js`).
+- Wordt een lesgever verwijderd, zijn goedkeuring ingetrokken of zijn type gewijzigd, dan blijven de
+  lessen die hij niet meer mag geven in het rooster staan, maar zonder lesgever: de beheerder kiest
+  er een nieuwe voor in Beheer → Rooster. Tot dan gaan de meldingen van die uren naar de andere
+  lesgevers van die les, of naar de beheerder.
 - Beurtenkaarten staan in de tabel `beurten` (kaarten en correcties). Saldo = bevestigde beurten
   min reservaties met een beurt. Enkel de beheerder en de goedgekeurde lesgever van een les met
   beurten (de yoga-instructeur) kunnen betalingen bevestigen, leden zoeken en deelnemers zien;
   dat kan enkel via de functies in `schema.sql` (geen rechtstreekse toegang tot de tabel).
 
-**Lessen of regels gewijzigd in `assets/boeken.js`?** Open `beheer.html` → Instellingen →
-*Regels naar database sturen*, zodat de server dezelfde regels gebruikt (het rooster blijft dan
-zoals het in de database staat).
+**Lessen, prijzen of regels gewijzigd in `assets/boeken.js`?** Open daarna `beheer.html`. Wijkt
+de database af van het bestand, dan staat er bovenaan een kaart **Regels naar de database sturen**
+met de verschillen; één klik en de server gebruikt dezelfde regels (het rooster en de gesloten
+periodes blijven zoals ze in de database staan). Zolang je dat niet doet, rekent de server nog met
+de oude waarden (bv. het oude maximum per les).
+
+**Instellingen in Supabase die aan moeten staan** (Authentication → Sign In / Providers → Email):
+*Confirm email*, *Secure email change* en *Secure password change*. De beheerder en de vaste
+lesgever worden herkend aan hun e-mailadres; dat is enkel veilig als een adres eerst bevestigd
+moet worden.
+
+**Na een wijziging aan `supabase/schema.sql`:** voer het hele bestand opnieuw uit in Supabase →
+SQL Editor (bestaande gegevens blijven behouden). De website werkt ook met een database die nog
+niet bijgewerkt is, maar de nieuwe controles gelden pas daarna. Wijzigde
+`supabase/functions/meldingen/index.ts`, rol dan ook die functie opnieuw uit.

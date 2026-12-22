@@ -97,15 +97,16 @@
 var user=null,tab='aanvragen',rijen=[],deelnemers=[],zoekterm='',resultaten=[],zoekTimer=null,bezig=false;
 var KAART=BEURTENKAART.kaarten[0]||{beurten:10,prijs:null};
 
-function fmtKort(iso){var d=new Date(iso);return DAGEN_KORT[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
+function fmtKort(iso){var d=beKlok(iso);return DAGEN_KORT[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
 function beurtenTekst(n){return n===1||n===-1?n+' beurt':n+' beurten';}
 function saldoBadge(n){return '<span class="saldo-b'+(n<1?' nul':'')+'">'+beurtenTekst(n)+'</span>';}
 function aanvragen(){return rijen.filter(function(r){return r.status==='aangevraagd';});}
 
 function laad(){
-  var v=new Date();v.setHours(0,0,0,0);
-  return Promise.all([DB.beurten.overzicht(),DB.beurten.deelnemers(v,addDays(v,15))]).then(function(r){rijen=r[0]||[];deelnemers=r[1]||[];teken();})
-    .catch(function(e){document.getElementById('bk').innerHTML='<div class="kaart"><p><b>Dat lukte niet.</b> '+esc(e)+'</p><button class="knop-groot groen" onclick="laad()">Opnieuw</button></div>';});
+  var v=vandaagBe();
+  // deelnemers over de hele boekingsperiode, zodat ook wie ver vooruit boekte zichtbaar is
+  return Promise.all([DB.beurten.overzicht(),DB.beurten.deelnemers(v,eindeBoekperiode())]).then(function(r){rijen=r[0]||[];deelnemers=r[1]||[];teken();})
+    .catch(function(e){document.getElementById('bk').innerHTML='<div class="kaart"><p><b>Dat lukte niet.</b> '+esc(e)+'</p><button class="knop-groot groen" onclick="location.reload()">Opnieuw</button></div>';});
 }
 function kiesTab(t){tab=t;teken();if(t==='zoeken'){var z=document.getElementById('zoek');if(z)z.focus();}}
 
@@ -132,12 +133,14 @@ function aanvragenHtml(){
 function bevestigVraag(id){
   var r=rijen.find(function(x){return x.id===id;});if(!r)return;
   blad('<h2 id="bladTitel">Betaling ontvangen?</h2><p><b>'+esc(r.naam)+'</b> · kaart van '+r.aantal+' beurten</p>'+
-    '<div class="veld"><label for="bedrag">Betaald bedrag (€)</label><input id="bedrag" type="number" inputmode="decimal" min="0" step="0.5" value="'+(r.bedrag>0?r.bedrag:'')+'" placeholder="bv. 120"><div class="hint">Mag je leeg laten.</div></div>'+
+    '<div class="veld"><label for="bedrag">Betaald bedrag (€)</label><input id="bedrag" type="number" inputmode="decimal" min="0" step="0.5" max="100000" value="'+(r.bedrag>0?r.bedrag:'')+'" placeholder="bv. '+(KAART.prijs!=null?KAART.prijs:70)+'"><div class="hint">Pas dit enkel aan als de klant een ander bedrag betaalde.'+(r.bedrag>0?' Leeg laten = '+fmtEuro(+r.bedrag)+'.':'')+'</div></div>'+
     '<div class="fout" id="bFout"></div><button class="knop-groot groen" id="okKnop">✓ Ja, zet '+r.aantal+' beurten op de kaart</button><button class="knop-groot wit" onclick="sluitBlad()">Annuleren</button>');
   document.getElementById('okKnop').onclick=function(){
     var b=document.getElementById('bedrag').value,k=this;bezigKnop(k);
     DB.beurten.bevestig(id,b===''?null:+b).then(laad).then(function(){bezig=false;sluitBlad();showToast('✓ '+r.aantal+' beurten voor '+voornaam(r.naam));})
-      .catch(function(e){klaarKnop(k,'✓ Ja, zet '+r.aantal+' beurten op de kaart');document.getElementById('bFout').textContent=e;});
+      .catch(function(e){klaarKnop(k,'✓ Ja, zet '+r.aantal+' beurten op de kaart');document.getElementById('bFout').textContent=e;
+        // de aanvraag is intussen ingetrokken of al bevestigd: de lijst erachter bijwerken
+        if(/bestaat niet/i.test(e)){k.disabled=true;laad();}});
   };
 }
 function weigerVraag(id){
@@ -170,15 +173,21 @@ function toonResultaten(){
 function klant(id){return resultaten.find(function(k){return k.id===id;});}
 function kaartVerkocht(id){
   var k=klant(id);if(!k)return;
+  // vroeg de klant zelf al een kaart aan? Dan handelen we die aanvraag hiermee af (anders staat ze er later nog en telt ze dubbel)
+  var open=rijen.find(function(r){return r.user_id===id&&r.status==='aangevraagd';});
   blad('<h2 id="bladTitel">Kaart verkocht</h2><p><b>'+esc(k.naam)+'</b> heeft nu '+beurtenTekst(k.saldo)+'.</p>'+
+    (open?'<p class="hint" style="margin-bottom:.6rem;">'+esc(voornaam(k.naam))+' vroeg zelf al een kaart van '+open.aantal+' beurten aan. Die aanvraag is hiermee afgehandeld.</p>':'')+
     '<div class="veld"><label for="aantal">Aantal beurten</label><input id="aantal" type="number" inputmode="numeric" min="1" max="50" value="'+KAART.beurten+'"></div>'+
-    '<div class="veld"><label for="bedrag">Betaald bedrag (€)</label><input id="bedrag" type="number" inputmode="decimal" min="0" step="0.5" value="'+(KAART.prijs!=null?KAART.prijs:'')+'" placeholder="bv. 120"></div>'+
+    '<div class="veld"><label for="bedrag">Betaald bedrag (€)</label><input id="bedrag" type="number" inputmode="decimal" min="0" step="0.5" max="100000" value="'+(KAART.prijs!=null?KAART.prijs:'')+'" placeholder="bv. '+(KAART.prijs!=null?KAART.prijs:70)+'"></div>'+
     '<div class="fout" id="bFout"></div><button class="knop-groot groen" id="okKnop">✓ Betaald, zet de beurten erop</button><button class="knop-groot wit" onclick="sluitBlad()">Annuleren</button>');
   document.getElementById('okKnop').onclick=function(){
     var n=parseInt(document.getElementById('aantal').value,10),b=document.getElementById('bedrag').value,knop=this;
     if(!(n>=1&&n<=50)){document.getElementById('bFout').textContent='Kies tussen 1 en 50 beurten.';return;}
     bezigKnop(knop);
-    DB.beurten.geef(id,n,b===''?0:+b,'',false).then(function(){return herzoek();}).then(laad).then(function(){bezig=false;sluitBlad();showToast('✓ '+beurtenTekst(n)+' voor '+voornaam(k.naam));})
+    // zelfde aantal als de open aanvraag: die aanvraag bevestigen; anders de kaart geven en de aanvraag laten vervallen
+    (open&&open.aantal===n?DB.beurten.bevestig(open.id,b===''?null:+b)
+      :DB.beurten.geef(id,n,b===''?0:+b,'',false).then(function(){return open?DB.beurten.weiger(open.id).catch(function(){}):null;}))
+      .then(function(){return herzoek();}).then(laad).then(function(){bezig=false;sluitBlad();showToast('✓ '+beurtenTekst(n)+' voor '+voornaam(k.naam));})
       .catch(function(e){klaarKnop(knop,'✓ Betaald, zet de beurten erop');document.getElementById('bFout').textContent=e;});
   };
 }
@@ -204,21 +213,28 @@ function herzoek(){return zoekterm.trim().length>=2?DB.beurten.zoek(zoekterm.tri
 
 /* ── DEELNEMERS ── */
 function lessenHtml(){
-  var v=new Date();v.setHours(0,0,0,0);var h='',n=0;
-  for(var i=0;i<15;i++){
+  var v=vandaagBe();var h='',n=0,gezien={},dagen=Math.round((eindeBoekperiode()-v)/864e5);
+  for(var i=0;i<dagen;i++){
     slotsVoorDag(addDays(v,i)).filter(function(s){return metBeurt(s.lesId);}).forEach(function(s){
-      var t=s.start.getTime(),wie=deelnemers.filter(function(d){return d.les===s.lesId&&new Date(d.start).getTime()===t;});n++;
+      var t=s.start.getTime(),wie=deelnemers.filter(function(d){return d.les===s.lesId&&new Date(d.start).getTime()===t;});
+      wie.forEach(function(d){gezien[d.id]=1;});
+      if(i>=15&&!wie.length)return;   // verder dan twee weken: enkel lessen waar al iemand voor ingeschreven is
+      n++;
       h+='<div class="kaart les-k'+(isVoorbij(s)?' voorbij':'')+'"><div class="k-rij"><div class="k-naam">'+s.les.icon+' '+DAGEN[s.datum.getDay()]+' '+s.datum.getDate()+' '+MAANDEN[s.datum.getMonth()]+' · '+s.tijd+(s.stijl?'<br><small>'+esc(s.stijl)+'</small>':'')+'</div>'+bezettingHtml(wie.length,s.les.max)+'</div>'+
         (wie.length?wie.map(function(d){return '<div class="dn"><span>'+esc(d.naam)+(d.beurt?'':' <small>(zonder beurt)</small>')+'</span>'+
           (isVoorbij(s)?'':'<button class="knop-link" onclick="uitschrijven(\''+d.id+'\')">Uitschrijven</button>')+'</div>';}).join('')
           :'<p class="k-sub">Nog niemand ingeschreven.</p>')+'</div>';
     });
   }
+  // ingeschreven op een uur dat niet meer in het rooster staat (verplaatst of geschrapt): bovenaan tonen
+  var wees=deelnemers.filter(function(d){return !gezien[d.id]&&new Date(d.start).getTime()>Date.now();});
+  if(wees.length){n++;h='<div class="kaart les-k"><div class="k-naam">⚠️ Niet meer in het rooster</div><p class="k-sub">Deze leden zijn ingeschreven op een uur dat verplaatst of geschrapt is, of dat uitzonderlijk niet doorgaat. Schrijf hen uit (beurt terug) en laat het hen weten.</p>'+
+    wees.map(function(d){return '<div class="dn"><span>'+esc(d.naam)+' · '+fmtKort(d.start)+'</span><button class="knop-link" onclick="uitschrijven(\''+d.id+'\')">Uitschrijven</button></div>';}).join('')+'</div>'+h;}
   return n?h:'<p class="leeg-t">Geen lessen in de komende twee weken.</p>';
 }
 function uitschrijven(id){
   var d=deelnemers.find(function(x){return x.id===id;});if(!d)return;
-  var s=new Date(d.start);
+  var s=beKlok(d.start);
   blad('<h2 id="bladTitel">Uitschrijven</h2><p><b>'+esc(d.naam)+'</b> · '+DAGEN[s.getDay()].toLowerCase()+' '+s.getDate()+' '+MAANDEN[s.getMonth()]+' om '+pad(s.getHours())+':'+pad(s.getMinutes())+'</p>'+
     '<p>Krijgt '+esc(voornaam(d.naam))+' de beurt terug?</p>'+
     '<button class="knop-groot groen" id="terugKnop">Uitschrijven, beurt terug</button>'+
@@ -232,7 +248,7 @@ function uitschrijven(id){
 /* ── GESCHIEDENIS ── */
 function historiekHtml(){
   var l=rijen.filter(function(r){return r.status==='bevestigd';});
-  var maand=new Date();maand=new Date(maand.getFullYear(),maand.getMonth(),1).getTime();
+  var maand=nuBe();maand=beVan(new Date(maand.getFullYear(),maand.getMonth(),1)).getTime();
   var dezeMaand=l.filter(function(r){return r.soort==='kaart'&&new Date(r.bevestigd_op).getTime()>=maand;});
   var h='<div class="tot"><div class="kaart"><b>'+dezeMaand.length+'</b>kaarten deze maand</div><div class="kaart"><b>'+dezeMaand.reduce(function(s,r){return s+r.aantal;},0)+'</b>beurten verkocht</div><div class="kaart"><b>'+fmtEuro(dezeMaand.reduce(function(s,r){return s+(+r.bedrag||0);},0))+'</b>ontvangen</div></div>';
   if(!l.length)return h+'<p class="leeg-t">Nog niets bevestigd in de laatste 90 dagen.</p>';

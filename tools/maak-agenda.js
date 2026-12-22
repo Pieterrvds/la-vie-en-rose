@@ -57,16 +57,19 @@ Object.keys(ROOSTER).sort().forEach(function(dow){
     // "binnenkort"-lessen en lessen in een gesloten periode staan niet in de agenda
     if(vm.runInContext('isBinnenkort("'+id+'")',ctx))return;
     if(vm.runInContext('weekdagGesloten('+(+dow)+',naarMin("'+tijd+'"),naarMin("'+tijd+'")+'+les.duur+')',ctx))return;
+    // waar reserveer je deze les? yoga (met beurtenkaart) en massage (op afspraak) hebben een eigen pagina
+    var afspraak=les.max===1,pagina=SITE+vm.runInContext('boekPagina("'+id+'")',ctx);
     r.push('BEGIN:VEVENT',
       'UID:lvr-'+id+'-'+BYDAY[dow].toLowerCase()+'-'+tijd.replace(':','')+'@pieterrvds.github.io',
       'DTSTAMP:'+stempel,
       'DTSTART;TZID=Europe/Brussels:'+lokaal(dag,tijd),
       'DTEND;TZID=Europe/Brussels:'+lokaal(dag,eind(tijd,les.duur)),
       'RRULE:FREQ=WEEKLY;BYDAY='+BYDAY[dow],
-      'SUMMARY:'+esc(les.icon+' '+vm.runInContext('lesNaam',ctx)(id,vm.runInContext('stijlVan',ctx)(item))+' – '+vm.runInContext('lesgeverVan',ctx)(item)),
-      'DESCRIPTION:'+esc(les.soort+' · € '+les.prijs+' · max. '+les.max+(les.max>1?' personen':' persoon')+'\nReserveer je plaats: '+SITE+'boeken.html'),
+      'SUMMARY:'+esc(les.icon+' '+vm.runInContext('lesNaam',ctx)(id,vm.runInContext('stijlVan',ctx)(item))+(afspraak?' op afspraak':'')+' – '+vm.runInContext('lesgeverVan',ctx)(item)),
+      // een 1-op-1-uur (massage) is een vrij moment, geen les waar je zomaar binnenloopt
+      'DESCRIPTION:'+esc(les.soort+(les.prijs!=null?' · € '+les.prijs:'')+(afspraak?' · enkel op afspraak (dit uur kan al geboekt zijn)':' · max. '+les.max+' personen')+'\n'+(afspraak?'Boek je afspraak: ':'Reserveer je plaats: ')+pagina),
       'LOCATION:'+esc(ADRES),
-      'URL:'+SITE+'boeken.html',
+      'URL:'+pagina,
       'TRANSP:TRANSPARENT',
       'END:VEVENT');
   });

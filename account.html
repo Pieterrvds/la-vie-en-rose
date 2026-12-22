@@ -33,7 +33,7 @@
 .p-knoppen .btn{flex:1;padding:.8rem 1rem;}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem;}
 .kpi{padding:1.2rem 1.3rem;}
-.kpi-getal{font-family:'Playfair Display',serif;font-weight:700;font-size:1.8rem;color:var(--rose-d);line-height:1.1;}
+.kpi-getal{font-family:'Playfair Display',serif;font-weight:700;font-size:1.8rem;color:var(--rose-d);line-height:1.1;font-variant-numeric:lining-nums;}
 .kpi-label{font-size:.72rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:.3rem;}
 .meter{height:6px;border-radius:50px;background:rgba(61,32,7,.08);overflow:hidden;margin-top:.6rem;}
 .meter i{display:block;height:100%;border-radius:50px;background:var(--rose-d);}
@@ -138,7 +138,7 @@ function render(){
   var alle=mijnBookings(user);
   var komend=alle.filter(function(b){return !isVoorbij(b.slot);});
   var voorbij=alle.filter(function(b){return isVoorbij(b.slot);}).reverse();
-  var week=urenInWeek(user,new Date());
+  var week=urenInWeek(user,nuBe());
 
   var profiel='<aside class="card profiel sr left">'+
     '<div class="p-kop"><div class="p-avatar">'+esc(initialen(user.naam))+'</div><div>'+
@@ -163,7 +163,7 @@ function render(){
     '<div class="card kpi sr up"><div class="kpi-getal">'+komend.length+'</div><div class="kpi-label">Komende reservaties</div></div>'+
     '<div class="card kpi sr up"><div class="kpi-getal">'+fmtUren(week).replace(' uur','')+'<small style="font-size:.9rem;color:var(--muted);"> / '+REGELS.maxUrenPerWeek+' u</small></div><div class="kpi-label">Geboekt deze week</div>'+
       '<div class="meter"><i style="width:'+Math.min(100,week/REGELS.maxUrenPerWeek*100)+'%"></i></div></div>'+
-    '<a class="card kpi sr up" href="yoga.html" style="text-decoration:none;"><div class="kpi-getal">'+(beurten?beurten.saldo:'–')+'</div><div class="kpi-label">'+(beurten&&beurten.aanvraag?'Beurten · kaart aangevraagd':'Beurten op je kaart')+'</div></a>'+
+    '<a class="card kpi sr up" href="yoga.html" style="text-decoration:none;"><div class="kpi-getal">'+(beurten?beurten.saldo:'–')+'</div><div class="kpi-label">'+(beurten&&beurten.aanvraag?'Beurten · kaart aangevraagd':beurten&&beurten.saldo===1?'Beurt op je kaart':'Beurten op je kaart')+'</div></a>'+
   '</div>';
 
   var lijst=tab==='komend'?komend:voorbij;
@@ -223,29 +223,40 @@ function heeftAfspraken(){return eigenLessen(user).some(function(l){return LESSE
 function afsprakenHtml(){
   if(!heeftAfspraken())return '';
   if(afspraken===null)return '<div class="lg-kop">Geboekte afspraken</div><p class="lg-intro"><i>Je afspraken konden niet geladen worden.</i></p>';
-  return '<div class="lg-kop">Geboekte afspraken · komende 3 weken</div>'+
+  return '<div class="lg-kop">Geboekte afspraken</div>'+
     (afspraken.length?'<div class="mijn-lessen afspraken">'+afspraken.map(function(a){
-      var d=new Date(a.start),e=new Date(a.eind),opm=String(a.opmerking||''),i=opm.indexOf(' — ');
+      var d=beKlok(a.start),e=beKlok(a.eind),opm=String(a.opmerking||''),i=opm.indexOf(' — ');
       var soort=i>=0?opm.slice(0,i):opm,extra=i>=0?opm.slice(i+3):'';
+      // het uur staat niet meer in het rooster (verplaatst of geschrapt): de klant rekent er nog op
+      var uur=pad(d.getHours())+':'+pad(d.getMinutes()),wees=!(ROOSTER[d.getDay()]||[]).some(function(x){return x[0]===uur&&x[1]===a.les;});
       return '<div class="ml les-'+esc(a.les)+'"><div class="ml-wat"><b>'+((LESSEN[a.les]||{}).icon||'')+' '+esc(a.naam||'Lid')+'</b>'+
         DAGEN_KORT[d.getDay()]+' '+d.getDate()+' '+MAANDEN[d.getMonth()].slice(0,3)+' · '+pad(d.getHours())+':'+pad(d.getMinutes())+' – '+pad(e.getHours())+':'+pad(e.getMinutes())+
         (soort?' · '+esc(soort):'')+(extra?'<br><i>“'+esc(extra)+'”</i>':'')+
-        (a.email?'<br><a href="mailto:'+esc(a.email)+'">'+esc(a.email)+'</a>':'')+'</div></div>';
+        (a.email?'<br><a href="mailto:'+esc(a.email)+'">'+esc(a.email)+'</a>':'')+
+        (wees?'<br><span style="color:#b45309;font-weight:600;">⚠️ Dit uur staat niet meer in je rooster. Spreek een nieuw moment af of annuleer.</span>':'')+'</div>'+
+        '<button type="button" class="res-annuleer" onclick="annuleerAfspraak(\''+a.id+'\')">Annuleren</button></div>';
     }).join('')+'</div>'
       :'<p class="lg-intro"><i>Nog geen afspraken geboekt.</i></p>');
+}
+// Lesgever annuleert een afspraak in een eigen uur; de klant krijgt een melding
+function annuleerAfspraak(id){
+  var a=(afspraken||[]).find(function(x){return x.id===id;});if(!a)return herlaad();
+  var d=beKlok(a.start);
+  if(!confirm('De afspraak van '+(a.naam||'deze klant')+' op '+fmtDatum(d).toLowerCase()+' om '+pad(d.getHours())+':'+pad(d.getMinutes())+' annuleren?\n\nDe klant krijgt een melding. Laat het gerust ook zelf even weten.'))return;
+  DB.annuleerAfspraak(id).then(function(){showToast('Afspraak geannuleerd');}).catch(function(e){showToast('⚠️ '+e);}).then(herlaad);
 }
 function eigenUur(x){return x[2]===user.id;}
 function lesgeverHtml(){
   if(!eigenLessen(user).length)return '';
   // eigen lessen in de komende 14 dagen, met bezetting
-  var rij=[],nu=new Date();
+  var rij=[],nu=nuBe();
   for(var i=0;i<14;i++){
     var dag=addDays(new Date(nu.getFullYear(),nu.getMonth(),nu.getDate()),i);
     (ROOSTER[dag.getDay()]||[]).filter(eigenUur).forEach(function(x){
       var s=parseSlot(slotId(dag,x[0],x[1]));if(s&&!isVoorbij(s))rij.push(s);
     });
   }
-  return '<div class="card lesgever sr up"><h2 class="card-title">🗓️ Mijn lessen</h2>'+
+  return '<div class="card lesgever"><h2 class="card-title">🗓️ Mijn lessen</h2>'+
     '<p class="lg-intro">Je zet hier zelf je uren voor '+esc(eigenLessen(user).map(function(l){return LESSEN[l].naam.toLowerCase();}).join(' en '))+' in het rooster. Leden zien ze meteen op de website en kunnen ze boeken. Hieronder zie je ook hoe vol je lessen zijn.'+
       (eigenLessen(user).every(isBinnenkort)?' <b>Let op:</b> online boeken voor '+eigenLessen(user).map(function(l){return LESSEN[l].naam.toLowerCase();}).join(' en ')+' kan pas binnenkort; je kan je uren wel al klaarzetten.':'')+
       (magBeurtenBeheren(user)?' Beurtenkaarten bevestigen en zien wie er komt doe je bij <a href="beurten.html">🎟️ Beurtenkaarten</a>.':'')+'</p>'+
@@ -266,21 +277,27 @@ function maakEditor(){
     publiceer:publiceerMijnUren});
 }
 function publiceerMijnUren(nieuw){
-  var eigen=[],weg=[];
+  var eigen=[],weg=[],schuif=[],schuifSleutel={};
+  // eigen uren die je verschoven hebt (zelfde les, ander moment): de reservaties verhuizen mee
+  ed.orig.forEach(function(o){var w=ed.zoek(o.uid);
+    if(o.tid===user.id&&w&&w.les===o.les&&(w.dow!==o.dow||w.min!==o.min)){schuif.push([o.dow,tijdTekst(o.min),o.les,w.dow,tijdTekst(w.min)]);schuifSleutel[o.dow+'|'+tijdTekst(o.min)+'|'+o.les]=1;}});
   Object.keys(nieuw).forEach(function(d){nieuw[d].filter(eigenUur).forEach(function(x){eigen.push([+d,x[0],x[1],x[4]||'']);});});
   Object.keys(ed.origRooster).forEach(function(d){ed.origRooster[d].filter(eigenUur).forEach(function(x){
     if(!eigen.some(function(e){return e[0]===+d&&e[1]===x[0]&&e[2]===x[1];}))weg.push(+d+'|'+x[0]+'|'+x[1]);});});
   var opslaan=function(){
-    DB.zetMijnUren(eigen).then(function(){ed.laad(ROOSTER);return herlaad();})
+    DB.zetMijnUren(eigen,schuif).then(function(){ed.laad(ROOSTER);return herlaad();})
       .then(function(){showToast('✓ Je uren staan in het rooster');}).catch(function(e){showToast('⚠️ '+e);});
   };
   if(!weg.length)return opslaan();
   // reservaties op uren die verdwijnen (enkel aantallen: namen zie je niet)
-  var nu=new Date();
+  var nu=nuBe();
   DB.bezettingLijst(nu,addDays(nu,400)).then(function(l){
-    var n=0;l.forEach(function(b){var d=new Date(b.start);if(weg.indexOf(d.getDay()+'|'+pad(d.getHours())+':'+pad(d.getMinutes())+'|'+b.les)>=0)n+=b.aantal;});
-    if(!n)return opslaan();
-    ed.venster('<h2 class="card-title">⚠️ Er zijn al reservaties</h2><p style="color:var(--espresso2);line-height:1.6;font-size:.92rem;">Op uren die je verwijdert of verplaatst, staan nog <b>'+n+' komende reservatie'+(n>1?'s':'')+'</b>. Die blijven bestaan: de deelnemers rekenen op hun plaats. Laat La Vie en Rose weten wat er verandert, zodat we hen kunnen verwittigen.</p>'+
+    var n=0,mee=0;l.forEach(function(b){var d=beKlok(b.start),k=d.getDay()+'|'+pad(d.getHours())+':'+pad(d.getMinutes())+'|'+b.les;
+      if(weg.indexOf(k)>=0){if(schuifSleutel[k])mee+=b.aantal;else n+=b.aantal;}});
+    if(!n&&!mee)return opslaan();
+    ed.venster('<h2 class="card-title">⚠️ Er zijn al reservaties</h2>'+
+      (mee?'<p style="color:var(--espresso2);line-height:1.6;font-size:.92rem;">🔁 Op uren die je <b>verschuift</b> staan <b>'+mee+' komende reservatie'+(mee>1?'s':'')+'</b>. Die verhuizen mee naar het nieuwe uur (in dezelfde week) en de deelnemers krijgen een melding. Lukt dat voor iemand niet (het nieuwe uur is al voorbij of volzet), dan blijft die reservatie staan en zie je ze met een ⚠️.</p>':'')+
+      (n?'<p style="color:var(--espresso2);line-height:1.6;font-size:.92rem;">Op uren die je <b>schrapt</b> staan nog <b>'+n+' komende reservatie'+(n>1?'s':'')+'</b>. Die blijven bestaan: de deelnemers krijgen een melding dat hun uur niet doorgaat en jij ziet hen met een ⚠️ bij je deelnemers of afspraken. Spreek een nieuw moment af of schrijf hen uit.</p>':'')+
       '<div class="m-knoppen"><button class="knop" id="mu-terug">Terug naar de kalender</button><button class="knop groen" id="mu-ok">Toch publiceren</button></div>');
     document.getElementById('mu-terug').onclick=function(){ed.sluit();};
     document.getElementById('mu-ok').onclick=function(){ed.sluit();opslaan();};
@@ -313,9 +330,9 @@ function bewaarWachtwoord(e){
     .catch(function(m){fout.textContent=m;k.disabled=false;k.textContent='Wachtwoord wijzigen';});
 }
 function herlaad(){
-  var nu=new Date();
+  var nu=nuBe();
   return Promise.all([DB.laadMijn(),eigenLessen(user).length?DB.laadBezetting(nu,addDays(nu,15)):null,
-    heeftAfspraken()?DB.afspraken(nu,addDays(nu,22)).then(function(a){afspraken=a||[];}).catch(function(){afspraken=null;}):null,DB.beurten.mijn().then(function(b){beurten=b;}).catch(function(){beurten=null;})]).then(render).catch(function(e){
+    heeftAfspraken()?DB.afspraken(nu,eindeBoekperiode()).then(function(a){afspraken=a||[];}).catch(function(){afspraken=null;}):null,DB.beurten.mijn().then(function(b){beurten=b;}).catch(function(){beurten=null;})]).then(render).catch(function(e){
     document.getElementById('inhoud').innerHTML='<div class="card" style="padding:2.5rem;text-align:center;"><h2 class="card-title">Geen verbinding</h2><p>'+esc(e)+'</p></div>';
   });
 }

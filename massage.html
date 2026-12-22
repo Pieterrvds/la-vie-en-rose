@@ -36,6 +36,7 @@
 .dag b{display:block;font-size:19px;font-weight:700;margin-top:2px;}
 .dag.aan{background:var(--a-ink);border-color:var(--a-ink);color:#fff;}
 .dag.aan small{color:rgba(255,255,255,.7);}
+.dag small.mnd{text-transform:none;letter-spacing:0;font-weight:500;margin-top:1px;}
 .uren{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:12px;}
 .uur{padding:12px 10px;border-radius:12px;border:1px solid var(--a-line-2);background:var(--a-surface);cursor:pointer;font-family:var(--a-font);text-align:center;color:var(--a-ink);}
 .uur b{display:block;font-size:16px;font-weight:700;}
@@ -146,7 +147,9 @@ html.app-modus .ms{padding-top:calc(20px + env(safe-area-inset-top))!important;}
 <div class="blad-bg" id="blad" role="dialog" aria-modal="true" aria-labelledby="bladTitel"><div class="blad" id="bladInhoud"></div></div>
 
 <script>
-var MASSAGE=LESSEN.massage,DAGEN_VOORUIT=21,KEUZE_SLEUTEL='lvr-massage';
+var MASSAGE=LESSEN.massage,KEUZE_SLEUTEL='lvr-massage';
+// Zo ver vooruit als de boekingsperiode loopt (REGELS.wekenVooruit in assets/boeken.js)
+function dagenVooruit(){return Math.round((eindeBoekperiode()-vandaagBe())/864e5);}
 var user=null,soort='',dag='',bezig=false,gekozen=null;
 document.getElementById('bonLink').href=cadeaubonLink('massage');
 // Prijs (LESSEN.massage.prijs in assets/boeken.js): bovenaan, bij elke massage en bij de cadeaubon
@@ -157,15 +160,15 @@ document.getElementById('hulpWa').href='https://wa.me/'+REGELS.whatsapp+'?text='
 
 function voornaam(n){return String(n||'').trim().split(/\s+/)[0]||'';}
 function dagLabel(d){
-  var v=new Date();v.setHours(0,0,0,0);
+  var v=vandaagBe();
   var x=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-v)/864e5);
   var t=DAGEN[d.getDay()]+' '+d.getDate()+' '+MAANDEN[d.getMonth()];
   return x===0?'Vandaag, '+t.toLowerCase():x===1?'Morgen, '+t.toLowerCase():t;
 }
 // Vrije massage-uren in de komende weken
 function vrijeUren(){
-  var r=[],v=new Date(),d=new Date(v.getFullYear(),v.getMonth(),v.getDate());
-  for(var i=0;i<DAGEN_VOORUIT;i++,d=addDays(d,1))slotsVoorDag(d).forEach(function(s){
+  var r=[],d=vandaagBe();
+  for(var i=0,n=dagenVooruit();i<n;i++,d=addDays(d,1))slotsVoorDag(d).forEach(function(s){
     if(s.lesId==='massage'&&!isTeLaat(s)&&vrijePlaatsen(s)>0)r.push(s);});
   return r;
 }
@@ -177,9 +180,9 @@ function soortVan(b){return String(b.opmerking||'').split(' — ')[0]||'Massage'
 function bewaarKeuze(){try{sessionStorage.setItem(KEUZE_SLEUTEL,JSON.stringify({soort:soort,dag:dag,slot:gekozen}));}catch(e){}}
 
 function laad(){
-  var nu=new Date();
-  return Promise.all([DB.laadBezetting(nu,addDays(nu,DAGEN_VOORUIT+1)),user?DB.laadMijn():null]).then(teken).catch(function(e){
-    document.getElementById('ms').innerHTML='<div class="kaart"><p><b>Er is geen verbinding.</b></p><p>'+esc(e)+'</p><button class="knop-groot donker" onclick="laad()">Probeer opnieuw</button></div>';
+  var nu=vandaagBe();
+  return Promise.all([DB.laadBezetting(nu,addDays(nu,dagenVooruit()+1)),user?DB.laadMijn():null]).then(teken).catch(function(e){
+    document.getElementById('ms').innerHTML='<div class="kaart"><p><b>Er is geen verbinding.</b></p><p>'+esc(e)+'</p><button class="knop-groot donker" onclick="location.reload()">Probeer opnieuw</button></div>';
   });
 }
 
@@ -187,7 +190,8 @@ function teken(){
   var h='',mijn=mijnAfspraken(),uren=vrijeUren();
   if(mijn.length){
     h+='<h2 class="ms-titel">Je afspraken</h2>'+mijn.map(function(b){var s=b.slot;
-      return '<div class="kaart afspraak"><div><div class="wat">Bevestigd</div><div class="wanneer">'+dagLabel(s.datum)+' · '+s.tijd+'</div><div class="soort">'+esc(soortVan(b))+' · '+s.les.duur+' min</div></div>'+
+      return '<div class="kaart afspraak"><div><div class="wat">'+(isBevestigd(b)?'Bevestigd':'Nog niet bevestigd')+'</div><div class="wanneer">'+dagLabel(s.datum)+' · '+s.tijd+'</div><div class="soort">'+esc(soortVan(b))+' · '+s.les.duur+' min</div>'+
+        (inRooster(s)?'':'<div class="soort" style="color:#b45309;font-weight:600;">⚠️ Dit uur staat niet meer in het rooster. Kies een nieuw moment of stuur ons een bericht.</div>')+'</div>'+
         '<button class="knop-groot wit knop-klein" onclick="annuleerVraag(\''+b.id+'\')">Annuleren</button></div>';}).join('');
   }
   h+='<h2 class="ms-titel">1. Kies je massage</h2><div class="keuzes">'+MASSAGE.keuzes.map(function(k){var aan=soort===k.naam;
@@ -200,7 +204,7 @@ function teken(){
     var dagen=[];uren.forEach(function(s){var k=isoDate(s.datum);if(dagen.indexOf(k)<0)dagen.push(k);});
     if(dagen.indexOf(dag)<0)dag=dagen[0];
     h+='<div class="dagen" role="list">'+dagen.map(function(k){var d=uren.find(function(s){return isoDate(s.datum)===k;}).datum,aan=k===dag;
-      return '<button type="button" role="listitem" class="dag'+(aan?' aan':'')+'" aria-pressed="'+aan+'" onclick="kiesDag(\''+k+'\')"><small>'+DAGEN_KORT[d.getDay()]+'</small><b>'+d.getDate()+'</b></button>';}).join('')+'</div>';
+      return '<button type="button" role="listitem" class="dag'+(aan?' aan':'')+'" aria-pressed="'+aan+'" aria-label="'+DAGEN[d.getDay()]+' '+d.getDate()+' '+MAANDEN[d.getMonth()]+'" onclick="kiesDag(\''+k+'\')"><small>'+DAGEN_KORT[d.getDay()]+'</small><b>'+d.getDate()+'</b><small class="mnd">'+MAANDEN[d.getMonth()].slice(0,3)+'</small></button>';}).join('')+'</div>';
     var opDag=uren.filter(function(s){return isoDate(s.datum)===dag;});
     h+='<div class="melding" style="margin-top:12px;">'+dagLabel(opDag[0].datum)+'</div><div class="uren">'+opDag.map(function(s){
       return '<button type="button" class="uur" onclick="kies(\''+s.id+'\')"><b>'+s.tijd+'</b><span>tot '+s.eind+(s.trainer&&s.trainer!==MASSAGE.trainer?' · '+esc(voornaam(s.trainer)):'')+'</span></button>';}).join('')+'</div>';
@@ -221,6 +225,8 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!bezig)slui
 /* ── BOEKEN ── */
 function kies(slotId){
   var s=parseSlot(slotId);
+  // je eigen afspraak (bv. na herladen met de link van daarnet): geen "niet meer vrij"
+  if(s&&user&&mijnAfspraken().some(function(b){return b.slotId===slotId;}))return blad('<h2 id="bladTitel">Dit uur heb je al geboekt</h2><p>Je afspraak staat bovenaan bij <b>Je afspraken</b>.</p><button class="knop-groot donker" data-focus onclick="sluitBlad()">OK</button>');
   if(!s||s.lesId!=='massage'||isTeLaat(s)||vrijePlaatsen(s)<=0)return blad('<h2 id="bladTitel">Niet meer vrij</h2><p>Dit uur is net geboekt of te kort op voorhand. Kies een ander moment.</p><button class="knop-groot donker" data-focus onclick="sluitBlad();laad()">OK</button>');
   gekozen=slotId;bewaarKeuze();
   var h='<h2 id="bladTitel">Je massage</h2><div class="overz">'+
@@ -239,7 +245,9 @@ function kies(slotId){
       '<textarea id="opm" maxlength="300" placeholder="bv. pijn in de rechterschouder, zwanger, allergie voor olie…"></textarea></div>'+
       '<div class="fout" id="fout" role="alert"></div>'+
       '<button class="knop-groot donker" id="boekKnop" data-focus>Bevestig afspraak</button>'+
-      '<p style="font-size:13px;color:var(--a-ink-3);margin-top:10px;">Annuleren kan gratis tot '+REGELS.annulerenTotUurVooraf+' uur op voorhand.</p>';
+      '<p style="font-size:13px;color:var(--a-ink-3);margin-top:10px;">'+(s.start.getTime()-Date.now()<REGELS.annulerenTotUurVooraf*3600000
+        ?'Let op: deze afspraak begint binnen '+REGELS.annulerenTotUurVooraf+' uur. Online annuleren kan dan niet meer, wel via een bericht.'
+        :'Annuleren kan gratis tot '+REGELS.annulerenTotUurVooraf+' uur op voorhand.')+'</p>';
   }
   h+='<button class="knop-groot wit" onclick="sluitBlad()">Terug</button>';
   blad(h);
@@ -248,14 +256,26 @@ function kies(slotId){
 function boek(s,knop){
   bezig=true;knop.disabled=true;knop.textContent='Even geduld…';
   var opm=(document.getElementById('opm').value||'').trim();
-  DB.maakBoeking(s,s.les.duur,'',soort+(opm?' — '+opm:'')).then(function(b){return DB.bevestigBar(b.id);}).then(function(){
+  // de database bevestigt een massage meteen; enkel een nog niet bijgewerkte database vraagt een tweede stap
+  DB.maakBoeking(s,s.les.duur,'',soort+(opm?' — '+opm:'')).then(function(b){return b.status==='wacht-op-betaling'?DB.bevestigBar(b.id):b;}).then(function(){
     bezig=false;gekozen=null;try{sessionStorage.removeItem(KEUZE_SLEUTEL);}catch(e){}
+    // de link met het gekozen uur uit de adresbalk halen: herladen opent het venster niet opnieuw
+    try{if(/[?&]les=/.test(location.search))history.replaceState(null,'','massage.html');}catch(e){}
     return laad().then(function(){
       blad('<div class="midden"><div class="blad-ok" aria-hidden="true">✓</div><h2 id="bladTitel">Je massage is geboekt</h2>'+
         '<p><b>'+esc(soort)+'</b><br>'+dagLabel(s.datum).toLowerCase()+' om '+s.tijd+'</p><p>Betalen doe je ter plaatse. Tot dan!</p></div>'+
         '<button class="knop-groot donker" data-focus onclick="sluitBlad()">OK</button>');
     });
-  }).catch(function(e){bezig=false;knop.disabled=false;knop.textContent='Bevestig afspraak';document.getElementById('fout').textContent=e;laad();});
+  }).catch(function(e){
+    bezig=false;
+    if(/afgemeld/i.test(e)){bewaarKeuze();return blad('<h2 id="bladTitel">Je bent afgemeld</h2><p>Meld je opnieuw aan om je afspraak te bevestigen. Je keuze blijft bewaard.</p><a class="knop-groot donker" data-focus href="login.html?next='+encodeURIComponent('massage.html?les='+s.id)+'">Aanmelden</a><button class="knop-groot wit" onclick="sluitBlad()">Terug</button>');}
+    laad().then(function(){
+      // het antwoord ging verloren maar de afspraak staat er: toch geboekt
+      if(mijnAfspraken().some(function(b){return b.slotId===s.id;}))return blad('<div class="midden"><div class="blad-ok" aria-hidden="true">✓</div><h2 id="bladTitel">Je massage is geboekt</h2><p><b>'+esc(soort)+'</b><br>'+dagLabel(s.datum).toLowerCase()+' om '+s.tijd+'</p></div><button class="knop-groot donker" data-focus onclick="sluitBlad()">OK</button>');
+      if(/volzet|overlapt/i.test(e))return blad('<h2 id="bladTitel">Iemand was je net voor</h2><p>Dit uur is zonet door iemand anders geboekt. Kies een ander moment.</p><button class="knop-groot donker" data-focus onclick="sluitBlad()">Ander moment kiezen</button>');
+      var f=document.getElementById('fout');if(f){f.textContent=e;knop.disabled=false;knop.textContent='Bevestig afspraak';}else showToast('⚠️ '+e);
+    });
+  });
 }
 function annuleerVraag(id){
   var b=getBookings().find(function(x){return x.id===id;});if(!b)return laad();

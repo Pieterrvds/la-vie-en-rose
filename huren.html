@@ -197,9 +197,12 @@ document.getElementById('ruimtes').innerHTML=
   '<span class="ruimte-chip">'+VERHUUR.terras.icon+' Terras '+VERHUUR.terras.m2+' m² inbegrepen</span>'+
   '<span class="ruimte-chip opt">'+VERHUUR.zaal.icon+' Grote zaal '+VERHUUR.zaal.m2+' m² (optioneel)</span>';
 
-function bewaar(){try{localStorage.setItem(CONCEPT,JSON.stringify({a:A,stap:stap,t:Date.now()}));}catch(e){}}
+// wie: van wie het concept is (leeg = nog niet aangemeld toen het bewaard werd)
+function bewaar(){try{localStorage.setItem(CONCEPT,JSON.stringify({a:A,stap:stap,t:Date.now(),wie:user?user.id:''}));}catch(e){}}
 function herstel(){
   try{var d=JSON.parse(localStorage.getItem(CONCEPT)||'null');
+    // het concept van iemand anders op hetzelfde toestel nemen we niet over
+    if(d&&d.wie&&user&&d.wie!==user.id){wisConcept();return 0;}
     if(d&&d.a&&Date.now()-d.t<14*864e5){Object.keys(A).forEach(function(k){if(d.a[k]!==undefined)A[k]=d.a[k];});return d.stap||1;}}catch(e){}
   return 0;
 }
@@ -208,19 +211,20 @@ function wisConcept(){try{localStorage.removeItem(CONCEPT);}catch(e){}}
 /* ── TIJD ── */
 function minNaarTijd(m){m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60);}
 function datumVan(iso){var p=iso.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
-function vroegsteDatum(){var d=new Date();d.setHours(0,0,0,0);return addDays(d,VERHUUR.minDagenVooraf+1);}
-function laatsteDatum(){var d=new Date();d.setHours(0,0,0,0);d.setMonth(d.getMonth()+18);return addDays(d,-1);}
+function vroegsteDatum(){var d=vandaagBe();return addDays(d,VERHUUR.minDagenVooraf+1);}
+function laatsteDatum(){var d=vandaagBe();d.setMonth(d.getMonth()+18);return addDays(d,-1);}
 // start- en eindmoment (Date) van de keuze; het einde mag na middernacht vallen
 function periode(){
   if(!A.datum||A.van===''||A.tot==='')return null;
   var d=datumVan(A.datum),v=+A.van,t=+A.tot;
-  return {van:new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,v),tot:new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,t)};
+  // tijdstippen in Belgische tijd, wat de klok van het toestel ook zegt
+  return {van:beTijd(d.getFullYear(),d.getMonth(),d.getDate(),0,v),tot:beTijd(d.getFullYear(),d.getMonth(),d.getDate(),0,t)};
 }
 function uren(){return A.van===''||A.tot===''?0:(+A.tot-+A.van)/60;}
 function fmtUren2(u){return (Math.round(u*10)/10).toString().replace('.',',')+(u===1?' uur':' uur');}
 function wanneerTekst(){
   var p=periode();if(!p)return '';
-  var t=fmtDatum(p.van)+' van '+minNaarTijd(+A.van)+' tot '+minNaarTijd(+A.tot);
+  var t=fmtDatum(datumVan(A.datum))+' van '+minNaarTijd(+A.van)+' tot '+minNaarTijd(+A.tot);
   if(+A.tot>=1440)t+=' (volgende dag)';
   return t;
 }
@@ -259,7 +263,9 @@ function controle(){
   if(stap===2){
     if(A.metZaal===null)return 'Kies welke ruimte je wil huren.';
     if(!(+A.gasten>=1&&+A.gasten<=500))return 'Vul in met hoeveel gasten je ongeveer komt.';
-    if(A.kinderen!==''&&!(+A.kinderen>=0&&+A.kinderen<=+A.gasten))return 'Het aantal kinderen kan niet groter zijn dan het aantal gasten.';
+    if(+A.gasten%1!==0)return 'Vul het aantal gasten in als een heel getal, bijvoorbeeld 40.';
+    if(A.kinderen!==''&&(!(+A.kinderen>=0)||+A.kinderen%1!==0))return 'Vul het aantal kinderen in als een heel getal (of laat het leeg).';
+    if(A.kinderen!==''&&+A.kinderen>+A.gasten)return 'Het aantal kinderen kan niet groter zijn dan het aantal gasten.';
   }
   if(stap===3){
     if(!A.datum)return 'Kies een datum.';
@@ -426,7 +432,7 @@ function verstuur(){
   if(!A.akkoord){fout.textContent='Vink aan dat je begrijpt dat dit een aanvraag is.';return;}
   var p=periode();if(!p){stap=3;teken();return;}
   var knop=document.getElementById('verstuurKnop');bezig=true;knop.disabled=true;knop.textContent='Even geduld…';
-  DB.verhuur.vraag({van:p.van,tot:p.tot,metZaal:!!A.metZaal,soort:A.soort,gasten:+A.gasten,naam:A.naam,telefoon:A.telefoon,gegevens:{
+  DB.verhuur.vraag({van:p.van,tot:p.tot,metZaal:!!A.metZaal,soort:A.soort,gasten:Math.round(+A.gasten),naam:A.naam,telefoon:A.telefoon,gegevens:{
     kinderen:A.kinderen===''?null:+A.kinderen,opstelling:naamVan(OPSTELLING,A.opstelling),catering:naamVan(CATERING,A.catering),drank:naamVan(DRANK,A.drank),
     extras:A.extras.map(function(id){return naamVan(EXTRAS,id);}),gelegenheid:A.gelegenheid.trim(),opmerkingen:A.opmerkingen.trim(),bedrijf:A.bedrijf,btw:(A.btw||'').trim(),
     richtprijs:verhuurPrijs(uren(),!!A.metZaal)}}).then(function(){
@@ -437,7 +443,15 @@ function verstuur(){
       '<p>Hierboven bij <b>Mijn aanvragen</b> zie je wanneer ze bevestigd is.</p>'+
       '<button class="knop-groot wit" onclick="opnieuw()">Nog een aanvraag doen</button><a class="knop-groot wit" href="index.html">Naar de website</a></div>';
     laadMijn().then(function(){document.getElementById('mijn').scrollIntoView({behavior:'smooth'});});
-  }).catch(function(e){bezig=false;knop.disabled=false;knop.textContent='Aanvraag versturen';fout.textContent=e;});
+  }).catch(function(e){
+    bezig=false;knop.disabled=false;knop.textContent='Aanvraag versturen';
+    if(/Meld je eerst aan|afgemeld/i.test(String(e))){   // de sessie is verlopen: antwoorden bewaren en opnieuw aanmelden
+      bewaar();
+      fout.innerHTML='Je bent niet meer aangemeld. <a href="login.html?next='+encodeURIComponent('huren.html?stap=5')+'">Meld je opnieuw aan</a>: je antwoorden blijven bewaard.';
+      return;
+    }
+    fout.textContent=e;
+  });
 }
 function opnieuw(){Object.keys(A).forEach(function(k){A[k]=k==='extras'?[]:k==='metZaal'?null:k==='akkoord'?false:'';});stap=1;vrijStatus=null;teken();}
 
@@ -451,14 +465,15 @@ function tekenMijn(){
   var nu=Date.now(),l=mijn.filter(function(v){return new Date(v.eind).getTime()>nu-864e5;});
   if(!l.length){document.getElementById('mijn').innerHTML='';return;}
   document.getElementById('mijn').innerHTML='<h2 class="hu-titel">Mijn aanvragen</h2>'+l.map(function(v){
-    var s=verhuurSoort(v.soort),van=new Date(v.start),tot=new Date(v.eind),volgende=tot.toDateString()!==van.toDateString();
+    var s=verhuurSoort(v.soort),van=beKlok(v.start),tot=beKlok(v.eind),volgende=tot.toDateString()!==van.toDateString();
     return '<div class="kaart aanvraag"><span class="st '+v.status+'">'+STATUS[v.status]+'</span>'+
       '<div class="wat">'+s.icon+' '+esc(v.soort)+'</div>'+
       '<div>'+fmtDatum(van)+' · '+pad(van.getHours())+':'+pad(van.getMinutes())+' – '+pad(tot.getHours())+':'+pad(tot.getMinutes())+(volgende?' (volgende dag)':'')+'</div>'+
       '<div style="color:var(--espresso2)">'+esc(ruimteTekst(v.met_zaal))+' · '+v.gasten+' gasten</div>'+
       (v.prijs!=null&&v.status==='bevestigd'?'<div style="font-weight:800;margin-top:.3rem;">Prijs: '+fmtEuro(+v.prijs)+'</div>':'')+
       (v.antwoord?'<div class="antw">“'+esc(v.antwoord)+'”</div>':'')+
-      (v.status==='aangevraagd'?'<button class="knop-link" onclick="intrekken(\''+v.id+'\')">Aanvraag intrekken</button>':'')+'</div>';
+      (v.status==='aangevraagd'?'<button class="knop-link" onclick="intrekken(\''+v.id+'\')">Aanvraag intrekken</button>':'')+
+      (v.status==='bevestigd'&&new Date(v.eind).getTime()>nu?'<div style="font-size:.92rem;color:var(--espresso2);margin-top:.4rem;">Iets wijzigen of annuleren? <a href="https://wa.me/32471955489?text='+encodeURIComponent('Hallo, ik heb een vraag over mijn evenement ('+v.soort+') op '+fmtDatum(van)+'.')+'" target="_blank" rel="noopener">Stuur ons een bericht</a>.</div>':'')+'</div>';
   }).join('');
 }
 function intrekken(id){
@@ -470,7 +485,7 @@ function intrekken(id){
 klaar(function(u){
   user=u;
   var s=herstel();
-  if(/[?&]stap=5/.test(location.search)&&s&&A.soort)stap=5;
+  if(/[?&]stap=5/.test(location.search)&&s&&A.soort&&periode()&&+A.gasten>=1&&A.metZaal!==null)stap=5;
   else if(s&&A.soort)stap=Math.min(s,STAPPEN);
   // een bewaarde datum die intussen te vroeg is, opnieuw laten kiezen
   if(A.datum&&datumVan(A.datum)<vroegsteDatum()){A.datum='';if(stap>3)stap=3;}

@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Aanmelden – La Vie en Rose</title>
+<meta name="description" content="Meld je aan bij La Vie en Rose of maak een account om yoga en massage te reserveren.">
+<meta name="robots" content="noindex">
+<script>
+// Kwam je hier via de link uit de mail "wachtwoord vergeten"? Dat staat in het adres (#…type=recovery) tot de
+// Supabase-bibliotheek het wegveegt; daarom hier al onthouden, vóór elk ander script. Zie onderaan: herstelKlaar().
+var HERSTEL_LINK=(/(^|[#&])access_token=/.test(location.hash)&&/(^|[#&])type=recovery(&|$)/.test(location.hash))||/[?&]code=/.test(location.search);
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700&family=Nunito:wght@300;400;500;600;700;800&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
@@ -29,7 +36,12 @@
 .pane-tekst{color:var(--espresso2);line-height:1.7;margin-bottom:1.25rem;}
 .bericht-ic{font-size:2.4rem;margin-bottom:.5rem;}
 .tabs.verborgen{display:none;}
-.switch-hint a{color:var(--rose-d);font-weight:800;cursor:pointer;text-decoration:none;}
+.switch-hint a,.link-knop{color:var(--rose-d);font-weight:800;cursor:pointer;text-decoration:none;}
+/* knop die eruitziet als een link (bereikbaar met Tab, in tegenstelling tot een <a> zonder href) */
+.link-knop{background:none;border:none;padding:0;margin:0;font:inherit;font-weight:800;}
+.link-knop:hover{text-decoration:underline;text-underline-offset:3px;}
+.link-knop:focus-visible,.tab:focus-visible{outline:2px solid var(--rose-d);outline-offset:3px;border-radius:6px;}
+.tab:focus-visible{border-radius:50px;outline-color:var(--espresso2);}
 .side-title{font-family:'Playfair Display',serif;font-size:clamp(1.8rem,3vw,2.4rem);font-weight:700;font-style:italic;color:var(--espresso);line-height:1.15;margin-bottom:1rem;}
 .side-lead{color:var(--espresso2);line-height:1.85;font-size:1.02rem;margin-bottom:1.75rem;}
 .type-list{display:grid;gap:.75rem;margin-bottom:2rem;}
@@ -80,9 +92,9 @@
     <div class="inner auth-wrap">
       <div class="card auth-card sr left">
         <div class="tabs" id="tabs" role="tablist">
-          <div class="tab-glider"></div>
-          <button class="tab active" id="tab-login" onclick="toonTab('login')">Aanmelden</button>
-          <button class="tab" id="tab-registreer" onclick="toonTab('registreer')">Account maken</button>
+          <div class="tab-glider" aria-hidden="true"></div>
+          <button class="tab active" type="button" role="tab" aria-selected="true" aria-controls="pane-login" id="tab-login" onclick="toonTab('login')">Aanmelden</button>
+          <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="pane-registreer" id="tab-registreer" onclick="toonTab('registreer')">Account maken</button>
         </div>
 
         <form class="pane active" id="pane-login" onsubmit="doeLogin(event)">
@@ -90,8 +102,8 @@
           <div class="fg"><label for="l-pw">Wachtwoord</label><input type="password" id="l-pw" autocomplete="current-password" required></div>
           <div class="form-error" id="l-fout"></div>
           <button class="btn btn-primary btn-block" type="submit" id="l-knop">Aanmelden 🌹</button>
-          <div class="switch-hint"><a onclick="toonPane('vergeten')">Wachtwoord vergeten?</a></div>
-          <div class="switch-hint" style="margin-top:.4rem;">Nog geen account? <a onclick="toonTab('registreer')">Maak er een aan</a></div>
+          <div class="switch-hint"><button type="button" class="link-knop" onclick="toonPane('vergeten')">Wachtwoord vergeten?</button></div>
+          <div class="switch-hint" style="margin-top:.4rem;">Nog geen account? <button type="button" class="link-knop" onclick="toonTab('registreer')">Maak er een aan</button></div>
         </form>
 
         <form class="pane" id="pane-vergeten" onsubmit="doeVergeten(event)">
@@ -100,7 +112,7 @@
           <div class="fg"><label for="v-email">E-mail</label><input type="email" id="v-email" autocomplete="email" placeholder="jouw@email.be" required></div>
           <div class="form-error" id="v-fout"></div>
           <button class="btn btn-primary btn-block" type="submit" id="v-knop">Stuur de link</button>
-          <div class="switch-hint"><a onclick="toonTab('login')">← Terug naar aanmelden</a></div>
+          <div class="switch-hint"><button type="button" class="link-knop" onclick="toonTab('login')">← Terug naar aanmelden</button></div>
         </form>
 
         <form class="pane" id="pane-herstel" onsubmit="doeHerstel(event)">
@@ -117,7 +129,7 @@
           <div class="bericht-ic">✉️</div>
           <h2 class="card-title" id="b-titel">Bijna klaar!</h2>
           <p class="pane-tekst" id="b-tekst"></p>
-          <div class="switch-hint"><a onclick="toonTab('login')">← Naar aanmelden</a></div>
+          <div class="switch-hint"><button type="button" class="link-knop" onclick="toonTab('login')">← Naar aanmelden</button></div>
         </div>
 
         <form class="pane" id="pane-registreer" onsubmit="doeRegistreer(event)">
@@ -133,7 +145,7 @@
           </div>
           <div class="form-error" id="r-fout"></div>
           <button class="btn btn-primary btn-block" type="submit" id="r-knop">Account maken &amp; verder</button>
-          <div class="switch-hint">Al een account? <a onclick="toonTab('login')">Meld je aan</a></div>
+          <div class="switch-hint">Al een account? <button type="button" class="link-knop" onclick="toonTab('login')">Meld je aan</button></div>
         </form>
       </div>
 
@@ -173,7 +185,7 @@ function toonPane(naam){
 }
 function toonTab(t){
   document.getElementById('tabs').classList.toggle('reg',t==='registreer');
-  ['login','registreer'].forEach(function(x){document.getElementById('tab-'+x).classList.toggle('active',x===t);});
+  ['login','registreer'].forEach(function(x){var k=document.getElementById('tab-'+x);k.classList.toggle('active',x===t);k.setAttribute('aria-selected',x===t?'true':'false');});
   toonPane(t);
 }
 function bezig(knop,aan,tekst){var k=document.getElementById(knop);if(!k)return;if(aan){k.dataset.t=k.textContent;k.textContent=tekst||'Even geduld…';k.disabled=true;}else{k.textContent=k.dataset.t||k.textContent;k.disabled=false;}}
@@ -192,6 +204,7 @@ function doeRegistreer(e){
   var pw=document.getElementById('r-pw').value;
   if(pw!==document.getElementById('r-pw2').value){fout.textContent='De wachtwoorden komen niet overeen.';return;}
   var type=(document.querySelector('input[name=type]:checked')||{}).value,naam=document.getElementById('r-naam').value,mail=document.getElementById('r-email').value;
+  if(naam.trim().length<2){fout.textContent='Vul je naam in.';document.getElementById('r-naam').focus();return;}
   bezig('r-knop',true);
   DB.registreer(naam,mail,type,pw,'login.html?next='+encodeURIComponent(next))
     .then(function(r){
@@ -209,20 +222,43 @@ function doeVergeten(e){
   var fout=document.getElementById('v-fout');fout.textContent='';bezig('v-knop',true);
   var mail=document.getElementById('v-email').value;
   DB.wachtwoordVergeten(mail)
-    .then(function(){bericht('Kijk in je mailbox','Als er een account bestaat voor <b>'+esc(mail.trim())+'</b>, kreeg je een e-mail met een link om een nieuw wachtwoord te kiezen.');})
+    .then(function(){bezig('v-knop',false);bericht('Kijk in je mailbox','Als er een account bestaat voor <b>'+esc(mail.trim())+'</b>, kreeg je een e-mail met een link om een nieuw wachtwoord te kiezen.');})
     .catch(function(msg){fout.textContent=msg;bezig('v-knop',false);});
 }
 function doeHerstel(e){
   e.preventDefault();
   var fout=document.getElementById('h-fout');fout.textContent='';
+  if(!DB.herstel){location.replace('account.html#profiel');return;}   // enkel na een echte herstel-link
   var pw=document.getElementById('h-pw').value;
   if(pw!==document.getElementById('h-pw2').value){fout.textContent='De wachtwoorden komen niet overeen.';return;}
   DB.nieuwWachtwoord(pw).then(function(){showToast('✓ Je wachtwoord is aangepast');setTimeout(function(){location.href='boeken.html';},700);})
     .catch(function(msg){fout.textContent=msg;});
 }
 
+// Een oude foutmelding verdwijnt zodra je iets typt of kiest in dat formulier
+document.querySelectorAll('form.pane').forEach(function(f){
+  f.addEventListener('input',function(){var e=f.querySelector('.form-error');if(e)e.textContent='';});
+});
+
+/* Nieuw wachtwoord kiezen mag enkel na een echte herstel-link uit de mail: dan meldt Supabase PASSWORD_RECOVERY
+   en zet assets/db.js DB.herstel. Die gebeurtenis komt vlak na het laden; assets/db.js luistert pas daarna,
+   daarom luisteren we hier zelf ook, van bij het begin. ?herstel=1 in het adres alleen volstaat niet. */
+if(window.sb)sb.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY')DB.herstel=true;});
+// Wacht (kort) tot de gebeurtenis binnen is als het adres een herstel-link was; daarna cb()
+function herstelKlaar(cb){
+  var tot=Date.now()+2500;
+  (function kijk(){if(DB.herstel||!HERSTEL_LINK||Date.now()>tot)cb();else setTimeout(kijk,60);})();
+}
 klaar(function(u){
-  if(herstel||DB.herstel){if(u){toonPane('herstel');return;}bericht('Link verlopen','Deze link om je wachtwoord te herstellen is niet meer geldig. Vraag een nieuwe aan via "Wachtwoord vergeten?".');return;}
+  if(herstel||HERSTEL_LINK||DB.herstel){
+    if(!u){bericht('Link verlopen','Deze link om je wachtwoord te herstellen is niet meer geldig. Vraag een nieuwe aan via "Wachtwoord vergeten?".');return;}
+    herstelKlaar(function(){
+      if(DB.herstel){toonPane('herstel');return;}
+      // gewoon aangemeld, zonder herstel-link: je wachtwoord wijzig je bij Mijn account (daar vragen we het huidige)
+      location.replace('account.html#profiel');
+    });
+    return;
+  }
   if(u)location.replace(next);   // al aangemeld (bv. na de bevestigingslink) → meteen door
 });
 </script>

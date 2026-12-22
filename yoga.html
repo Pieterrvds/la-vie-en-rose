@@ -54,7 +54,7 @@
 .les-naam{font-size:16.5px;font-weight:700;line-height:1.3;}
 .les-uur{font-size:14px;color:var(--a-ink-2);}
 .les-stijl{display:none;}
-.les-uitleg{font-size:13.5px;color:var(--a-ink-3);margin-top:2px;}
+.les-uitleg{grid-column:2;font-size:13.5px;color:var(--a-ink-3);margin-top:2px;}
 .les-voet{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding-top:12px;border-top:1px solid var(--a-line);}
 .les-bez{flex:1;min-width:0;}
 .les-balk{height:5px;border-radius:5px;background:var(--a-surface-2);overflow:hidden;}
@@ -153,7 +153,7 @@ html.app-modus .yg{padding-top:calc(20px + env(safe-area-inset-top))!important;}
 <script>
 /* ── GEGEVENS ── */
 var user=null,saldo=0,aanvraag=null,weken=2,gekozen=null,bezig=false;
-var MAX_WEKEN=6;
+var MAX_WEKEN=REGELS.wekenVooruit;
 document.getElementById('bonLink').href=cadeaubonLink('yoga');
 // Prijzen (assets/boeken.js): beurtenkaart uit BEURTENKAART, losse les uit LESSEN.yoga.prijs
 (function(){
@@ -169,19 +169,19 @@ document.getElementById('hulpWa').href='https://wa.me/'+(LESSEN.yoga.whatsapp||R
 
 function voornaam(n){return String(n||'').trim().split(/\s+/)[0]||'';}
 function dagLabel(d){
-  var v=new Date();v.setHours(0,0,0,0);
+  var v=vandaagBe();
   var verschil=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-v)/864e5);
   var t=DAGEN[d.getDay()]+' '+d.getDate()+' '+MAANDEN[d.getMonth()];
   return verschil===0?'Vandaag, '+t.toLowerCase():verschil===1?'Morgen, '+t.toLowerCase():t;
 }
 function weekLabel(d){
-  var n=Math.round((mondayOf(d)-mondayOf(new Date()))/(7*864e5)),ma=mondayOf(d),zo=addDays(ma,6);
+  var n=Math.round((mondayOf(d)-mondayOf(nuBe()))/(7*864e5)),ma=mondayOf(d),zo=addDays(ma,6);
   var t=n===0?'Deze week':n===1?'Volgende week':'Over '+n+' weken';
   return t+' <small>('+ma.getDate()+' '+(ma.getMonth()!==zo.getMonth()?MAANDEN[ma.getMonth()]+' ':'')+'– '+zo.getDate()+' '+MAANDEN[zo.getMonth()]+')</small>';
 }
 // Komende lessen die met een beurt geboekt worden (yoga)
 function lessen(){
-  var r=[],v=new Date(),d=new Date(v.getFullYear(),v.getMonth(),v.getDate()),eind=addDays(mondayOf(v),weken*7);
+  var r=[],v=nuBe(),d=vandaagBe(),eind=addDays(mondayOf(v),weken*7);
   for(;d<eind;d=addDays(d,1))slotsVoorDag(d).forEach(function(s){if(metBeurt(s.lesId)&&!isBinnenkort(s.lesId)&&!isTeLaat(s))r.push(s);});
   return r;
 }
@@ -197,12 +197,14 @@ function prijsZin(){
 }
 
 function laad(){
-  var nu=new Date(),tot=addDays(mondayOf(nu),MAX_WEKEN*7);
+  var nu=vandaagBe(),tot=addDays(mondayOf(nu),MAX_WEKEN*7);
   return Promise.all([DB.laadBezetting(nu,tot),user?DB.laadMijn():null,user?DB.beurten.mijn():null]).then(function(r){
     if(r[2]){saldo=r[2].saldo||0;aanvraag=r[2].aanvraag||null;}
     teken();
   }).catch(function(e){
-    document.getElementById('yg').innerHTML='<div class="kaart"><p><b>Er is geen verbinding.</b></p><p>'+esc(e)+'</p><button class="knop-groot groen" onclick="laad()">Probeer opnieuw</button></div>';
+    // sessie verlopen of in een ander tabblad afgemeld: de pagina tonen zoals voor een bezoeker, met de vraag om aan te melden
+    if(user&&/afgemeld/i.test(e)){user=null;DB.user=null;try{renderNav();}catch(x){}return laad().then(function(){showToast('Je bent afgemeld. Meld je opnieuw aan.');});}
+    document.getElementById('yg').innerHTML='<div class="kaart"><p><b>Er is geen verbinding.</b></p><p>'+esc(e)+'</p><button class="knop-groot groen" onclick="location.reload()">Probeer opnieuw</button></div>';
   });
 }
 
@@ -217,7 +219,8 @@ function teken(){
   var mijn=mijnReservaties();
   if(mijn.length){
     h+='<h2 class="yg-titel">Je reservaties</h2>'+mijn.map(function(b){var s=b.slot;
-      return '<div class="kaart res"><div><div class="les-dag">'+dagLabel(s.datum)+'</div><div class="les-uur">'+s.tijd+' – '+boekingEind(b,s)+' · '+esc(slotNaam(s))+'</div></div>'+
+      return '<div class="kaart res"><div><div class="les-dag">'+dagLabel(s.datum)+'</div><div class="les-uur">'+s.tijd+' – '+boekingEind(b,s)+' · '+esc(slotNaam(s))+'</div>'+
+        (inRooster(s)?'':'<div class="les-uitleg" style="color:#b45309;font-weight:600;">⚠️ Deze les staat niet meer in het rooster. Annuleer (je krijgt je beurt terug) en kies een nieuw moment.</div>')+'</div>'+
         '<button class="knop-groot wit" onclick="annuleerVraag(\''+b.id+'\')">Annuleren</button></div>';}).join('');
   }
   h+='<h2 class="yg-titel">Kies een les</h2>';
@@ -294,6 +297,9 @@ function kies(slotId){
   if(saldo<1)return geenBeurten();
   blad('<h2 id="bladTitel">Les reserveren</h2>'+lesBlok(s)+
     '<p>Dit kost <b>1 beurt</b>. Daarna heb je er nog <b>'+(saldo-1)+'</b>.</p>'+
+    '<p style="font-size:13.5px;color:var(--a-ink-3);">'+(s.start.getTime()-Date.now()<REGELS.annulerenTotUurVooraf*3600000
+      ?'Let op: deze les begint binnen '+REGELS.annulerenTotUurVooraf+' uur. Online annuleren kan dan niet meer.'
+      :'Annuleren kan tot '+REGELS.annulerenTotUurVooraf+' uur op voorhand; je krijgt dan je beurt terug.')+'</p>'+
     '<button class="knop-groot groen" data-focus id="jaKnop">Ja, reserveer</button>'+
     '<button class="knop-groot wit" onclick="sluitBlad()">Nee, terug</button>');
   document.getElementById('jaKnop').onclick=function(){reserveer(s,this);};
@@ -303,7 +309,15 @@ function reserveer(s,knop){
   DB.maakBoeking(s,s.les.duur,'','').then(laad).then(function(){
     bezig=false;
     ok('Gelukt!','<p>Je bent ingeschreven voor '+esc(s.stijl||'yoga')+' op<br><b>'+dagLabel(s.datum).toLowerCase()+' om '+s.tijd+'</b>.</p><p>Je hebt nog '+(saldo===1?'1 beurt':saldo+' beurten')+'.</p>');
-  }).catch(function(e){bezig=false;laad();fout(e);});
+  }).catch(function(e){
+    bezig=false;
+    if(/afgemeld/i.test(e)){gekozen=s.id;user=null;DB.user=null;try{renderNav();}catch(x){}teken();return toonAanmelden('aanmelden','Je bent afgemeld. Meld je opnieuw aan, daarna reserveren we je les.');}
+    // het antwoord ging verloren maar de reservatie staat er: toch gelukt
+    laad().then(function(){
+      if(reservatieVoor(s.id))return ok('Gelukt!','<p>Je bent ingeschreven voor '+esc(s.stijl||'yoga')+' op<br><b>'+dagLabel(s.datum).toLowerCase()+' om '+s.tijd+'</b>.</p>');
+      fout(e);
+    });
+  });
 }
 function annuleerVraag(id){
   var b=getBookings().find(function(x){return x.id===id;});if(!b)return laad();

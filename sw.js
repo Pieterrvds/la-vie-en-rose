@@ -3,10 +3,12 @@
    - Lettertypes, de Supabase-bibliotheek en foto's: uit de cache (ze veranderen niet).
    - De database (Supabase) gaat nooit via de cache: reservaties zijn altijd live.
    Verhoog VERSIE als je de lijst hieronder aanpast. */
-var VERSIE='lvr-v8';
+var VERSIE='lvr-v9';
 var KERN=['app.html','index.html','yoga.html','massage.html','huren.html','account.html','login.html','offline.html',
-  'assets/site.css','assets/site.js','assets/app.js','assets/app.css','assets/splash.js','assets/boeken.js','assets/db.js',
-  'manifest.webmanifest','icons/roos-192.png','icons/badge-96.png','icons/roos-512.png','icons/roos-180.png','icons/roos-mark.svg'];
+  'boeken.html','fotos.html','beurten.html','reserveren.html','betalen.html',
+  'assets/site.css','assets/site.js','assets/app.js','assets/app.css','assets/splash.js','assets/boeken.js','assets/db.js','assets/rooster-editor.js',
+  'assets/img/massageruimte.jpg','assets/img/yogazaal.jpg','assets/img/yogamatjes.jpg','assets/img/levelup-icoon.png',
+  'manifest.webmanifest','icons/roos-32.png','icons/roos-192.png','icons/badge-96.png','icons/roos-512.png','icons/roos-180.png','icons/roos-mark.svg'];
 var VASTE_BRONNEN=/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|images\.unsplash\.com)\//;
 
 self.addEventListener('install',function(e){
@@ -32,8 +34,14 @@ self.addEventListener('fetch',function(e){
         if(res.ok&&res.type==='basic'){var kopie=res.clone();caches.open(VERSIE).then(function(c){c.put(req,kopie);});}
         return res;
       }).catch(function(){
-        return caches.match(req,{ignoreSearch:req.mode==='navigate'}).then(function(r){
-          return r||(req.mode==='navigate'?caches.match('offline.html'):Response.error());
+        // geen internet: uit de cache. Een pagina zoeken we zonder haar parameters (?les=…);
+        // het mapadres (…/) is de hoofdpagina; lukt dat allemaal niet, dan de pagina "Geen internet".
+        var pagina=req.mode==='navigate';
+        return caches.match(req,{ignoreSearch:pagina}).then(function(r){
+          if(r||!pagina)return r||Response.error();
+          return (url.pathname.slice(-1)==='/'?caches.match('index.html'):Promise.resolve()).then(function(start){
+            return start||caches.match('offline.html');
+          });
         });
       })
     );

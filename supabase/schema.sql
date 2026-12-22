@@ -7,7 +7,7 @@
 --  Alle boekingsregels worden hier op de server gecontroleerd, zodat niemand
 --  ze via de browser kan omzeilen. Het rooster en de regels staan in de tabel
 --  'instellingen'; die wordt bijgewerkt vanuit assets/boeken.js via de
---  beheerpagina (knop 'Rooster naar database sturen').
+--  beheerpagina (kaart 'Regels naar de database sturen', die verschijnt als website en database verschillen).
 -- ═══════════════════════════════════════════════════════════════════════
 
 -- ── TABELLEN ────────────────────────────────────────────────────────────
@@ -211,6 +211,27 @@ begin
 end $$;
 revoke all on function public.wijs_lessen_toe(uuid) from public, anon, authenticated;
 
+-- Lessen in het weekrooster loskoppelen van een lesgever (account verwijderd, goedkeuring ingetrokken of ander
+-- type). De lessen blijven in het rooster staan, maar zonder lesgever: de beheerder kiest er een nieuwe voor in
+-- Beheer → Rooster. Tot dan gaan meldingen over die uren naar de andere lesgevers van die les, of naar de beheerder.
+-- behoud = de lessen die deze lesgever nog wel mag geven (die blijven van hem of haar).
+drop function if exists public.haal_lessen_weg(uuid, jsonb);
+create or replace function public.ontkoppel_lessen(uid uuid, behoud jsonb default '[]'::jsonb) returns void
+language sql security definer set search_path = public as $$
+  update instellingen set bijgewerkt = now(), config = jsonb_set(config, '{rooster}', (
+    select coalesce(jsonb_object_agg(d.key, (
+             select coalesce(jsonb_agg(
+                      case when x->>2 = uid::text and not (coalesce(behoud, '[]'::jsonb) ? (x->>1))
+                           then jsonb_build_array(x->0, x->1, '', '')
+                                || case when jsonb_array_length(x) > 4 then jsonb_build_array(x->4) else '[]'::jsonb end
+                           else x end order by n), '[]'::jsonb)
+               from jsonb_array_elements(d.value) with ordinality t(x, n))), '{}'::jsonb)
+      from jsonb_each(config->'rooster') d))
+   where id = 1 and exists (select 1 from jsonb_each(config->'rooster') d, jsonb_array_elements(d.value) x
+                             where x->>2 = uid::text and not (coalesce(behoud, '[]'::jsonb) ? (x->>1)))
+$$;
+revoke all on function public.ontkoppel_lessen(uuid, jsonb) from public, anon, authenticated;
+
 create or replace function public.nieuw_profiel() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -222,7 +243,7 @@ begin
   if not coalesce(cfg()->'types' ? t, false) then t := 'lid'; end if;
   insert into profielen (id, naam, email, type, goedgekeurd, extra_lessen)
   values (new.id,
-          left(coalesce(v.naam, nullif(new.raw_user_meta_data->>'naam', ''), ''), 100),   -- vaste lesgever: altijd de gekende naam
+          left(coalesce(v.naam, btrim(new.raw_user_meta_data->>'naam'), ''), 100),   -- vaste lesgever: altijd de gekende naam
           lower(new.email),
           t,
           -- gewone leden hoeven niet goedgekeurd te worden; vaste lesgevers zijn al gekend
@@ -264,6 +285,9 @@ begin
   select * into p from profielen where id = new.user_id;
   if p.id is null then raise exception 'Profiel niet gevonden.'; end if;
   if new.user_id is distinct from auth.uid() then raise exception 'Je kan enkel voor jezelf reserveren.'; end if;
+  -- altijd op de minuut: een tijdstip met seconden zou anders naast "volzet" en "al gereserveerd" vallen
+  new.start := date_trunc('minute', new.start);
+  new.eind  := date_trunc('minute', new.eind);
 
   -- ── Door de beheerder ingeplande activiteit (geen betaling, geen weeklimiet,
   --    ook buiten de openingsuren; wel geen overlap met lessen of zaalhuur) ──
@@ -337,6 +361,11 @@ begin
   if new.start < now() + make_interval(mins => (r->>'boekenTotMinVooraf')::int) then
     raise exception 'Boeken kan tot % minuten voor de start.', r->>'boekenTotMinVooraf';
   end if;
+  -- niet verder vooruit dan de kalenders tonen: X weken, de lopende week meegeteld (tot en met de zondag)
+  if new.start >= (date_trunc('week', now() at time zone 'Europe/Brussels')
+                   + make_interval(weeks => coalesce((r->>'wekenVooruit')::int, 6))) at time zone 'Europe/Brussels' then
+    raise exception 'Zo ver vooruit kan je nog niet boeken.';
+  end if;
 
   -- openingsuren en gesloten periodes
   x := c->'openingsuren'->(dow::text);
@@ -380,6 +409,15 @@ begin
     end if;
     select count(*) into aantal from boekingen b where b.les = new.les and b.start = new.start and telt(b);
     if aantal >= (les->>'max')::int then raise exception 'Deze les is volzet.'; end if;
+    -- 1-op-1 (massage): ook geen afspraak die half over een andere valt (bv. na het verschuiven van een uur)
+    if (les->>'max')::int = 1 and exists (select 1 from boekingen b
+          where b.les = new.les and b.start < new.eind and b.eind > new.start and telt(b)) then
+      raise exception 'Dit uur overlapt met een andere afspraak.';
+    end if;
+    -- de beheerder heeft op dat moment iets ingepland in de zaal: de les gaat dan uitzonderlijk niet door
+    if exists (select 1 from boekingen b where b.status = 'intern' and b.start < new.eind and b.eind > new.start) then
+      raise exception 'Deze les gaat uitzonderlijk niet door.';
+    end if;
     new.bedrag := coalesce((les->>'prijs')::numeric, 0);   -- massage: prijs ter plaatse
   end if;
 
@@ -408,6 +446,10 @@ begin
     new.beurt  := true;
     new.status := 'betaald';
     new.bedrag := 0;
+  elsif new.les <> 'zaal' and (les->>'max')::int = 1 then
+    -- 1-op-1 (massage): betalen ter plaatse, dus meteen bevestigd. Zo blijft er nooit een afspraak hangen
+    -- op "wacht op betaling" die na enkele minuten stil vervalt.
+    new.status := 'bevestigd';
   end if;
   return new;
 end $$;
@@ -419,19 +461,46 @@ create trigger controleer_nieuwe_boeking before insert on public.boekingen
 -- ── CONTROLE BIJ EEN WIJZIGING ─────────────────────────────────────────
 -- Enkel de status kan veranderen:
 --  • lid: 'wacht-op-betaling' → 'bevestigd' (betalen aan de bar), zolang niet vervallen
---  • beheerder: elke status, en het tijdstip (een reservatie verplaatsen als een les verschuift)
+--  • beheerder: elke status, en het tijdstip (een reservatie verplaatsen als een les verschuift).
+--    Verplaatsen kan enkel naar een moment dat nog komt en waar plaats is: nooit twee keer dezelfde
+--    klant op één uur, nooit meer dan het maximum, nooit twee 1-op-1-afspraken die overlappen en
+--    nooit tijdens een bevestigd evenement.
+--  • 'lvr.verplaats' wordt enkel gezet door zet_mijn_uren (een lesgever verschuift een eigen uur):
+--    de reservaties van dat uur verhuizen dan mee, met dezelfde controles.
 create or replace function public.controleer_wijziging() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
-  nieuw text := new.status;
-  ns    timestamptz := new.start;
-  ne    timestamptz := new.eind;
+  nieuw  text := new.status;
+  ns     timestamptz := date_trunc('minute', new.start);
+  ne     timestamptz := date_trunc('minute', new.eind);
+  mee    boolean := coalesce(current_setting('lvr.verplaats', true), '') = '1';
+  mx     int;
+  aantal int;
 begin
   new := old;
+  if mee then nieuw := old.status; end if;
   new.status := nieuw;
-  if is_admin() then
+  if is_admin() or mee then
     if ns is distinct from old.start or ne is distinct from old.eind then
       if ns is null or ne is null or ne <= ns then raise exception 'Ongeldig tijdstip.'; end if;
+      perform pg_advisory_xact_lock(hashtext('boekingen'));
+      if ns <= now() then raise exception 'Het nieuwe tijdstip is al voorbij.'; end if;
+      if old.status <> 'intern' and old.les <> 'zaal' then
+        mx := coalesce((cfg()->'lessen'->old.les->>'max')::int, 1);
+        if exists (select 1 from boekingen b where b.id <> old.id and b.les = old.les and b.user_id = old.user_id
+                      and b.start = ns and telt(b)) then
+          raise exception 'Deze klant staat al op dat uur.';
+        end if;
+        select count(*) into aantal from boekingen b where b.id <> old.id and b.les = old.les and b.start = ns and telt(b);
+        if aantal >= mx then raise exception 'Dat uur is al volzet.'; end if;
+        if mx = 1 and exists (select 1 from boekingen b where b.id <> old.id and b.les = old.les
+                                 and b.start < ne and b.eind > ns and telt(b)) then
+          raise exception 'Dat uur overlapt met een andere afspraak.';
+        end if;
+        if exists (select 1 from verhuur v where v.status = 'bevestigd' and v.start < ne and v.eind > ns) then
+          raise exception 'Het café is dan verhuurd voor een evenement.';
+        end if;
+      end if;
       new.start := ns;
       new.eind  := ne;
     end if;
@@ -460,6 +529,13 @@ begin
   if not coalesce(cfg()->'types' ? new.type, false) then raise exception 'Onbekend type.'; end if;
   if jsonb_typeof(new.extra_lessen) is distinct from 'array' then new.extra_lessen := '[]'::jsonb; end if;
   new.id := old.id; new.email := old.email; new.aangemaakt := old.aangemaakt;
+  -- goedkeuring ingetrokken of ander type: de lessen die deze lesgever niet meer mag geven, blijven in het rooster
+  -- maar zonder lesgever (anders krijgt niemand nog de meldingen van die uren en kan niemand ze overnemen)
+  if new.goedgekeurd is distinct from old.goedgekeurd or new.type is distinct from old.type
+     or new.extra_lessen is distinct from old.extra_lessen then
+    perform ontkoppel_lessen(old.id, case when new.goedgekeurd and coalesce((cfg()->'types'->new.type->>'pro')::boolean, false)
+                                         then pro_lessen(new) else '[]'::jsonb end);
+  end if;
   return new;
 end $$;
 
@@ -552,11 +628,19 @@ end $$;
 -- Goedgekeurde lesgever: eigen uren in het rooster zetten (Mijn account → Mijn uren).
 -- uren = [[weekdag 0–6, 'HH:MM', les, (soort, bv. 'Yin yoga')], …]. Enkel de eigen uren worden vervangen; lessen van
 -- anderen blijven staan. Openingsuren, gesloten periodes en overlap worden gecontroleerd.
-create or replace function public.zet_mijn_uren(uren jsonb) returns void
+-- verschuif = [[weekdag, 'HH:MM', les, nieuwe weekdag, 'HH:MM'], …]: uren die de lesgever verschoven heeft. De komende
+-- reservaties van zo'n uur verhuizen mee (zelfde week), net als wanneer de beheerder het rooster verschuift.
+-- Wie daarna nog op een uur staat dat uit het rooster is, krijgt een melding.
+drop function if exists public.zet_mijn_uren(jsonb);
+create or replace function public.zet_mijn_uren(uren jsonb, verschuif jsonb default '[]'::jsonb) returns void
 language plpgsql security definer set search_path = public as $$
 declare
   p    profielen;
   c    jsonb;
+  oud  jsonb;
+  v    jsonb;
+  b    boekingen;
+  ns   timestamptz;
   mag  jsonb;
   r    jsonb := '{}'::jsonb;
   x    jsonb;
@@ -571,6 +655,7 @@ begin
   if p.id is null then raise exception 'Meld je eerst aan.'; end if;
   -- één wijziging tegelijk
   select config into c from instellingen where id = 1 for update;
+  oud := coalesce(c->'rooster', '{}'::jsonb);
   mag := pro_lessen(p);
   if not coalesce((c->'types'->p.type->>'pro')::boolean, false) or not p.goedgekeurd
      or mag is null or jsonb_typeof(mag) <> 'array' or jsonb_array_length(mag) = 0 then
@@ -622,6 +707,48 @@ begin
     r := jsonb_set(r, array[d::text], coalesce((select jsonb_agg(z order by z->>0) from jsonb_array_elements(r->(d::text)) z), '[]'::jsonb));
   end loop;
   update instellingen set config = jsonb_set(config, '{rooster}', r), bijgewerkt = now() where id = 1;
+
+  -- reservaties van een verschoven uur verhuizen mee (de klant krijgt de melding "Je les is verplaatst")
+  if jsonb_typeof(verschuif) = 'array' and jsonb_array_length(verschuif) <= 40 then
+    perform set_config('lvr.verplaats', '1', true);
+    for v in select * from jsonb_array_elements(verschuif) loop
+      continue when jsonb_typeof(v) <> 'array'
+        or coalesce(v->>0, '') !~ '^[0-6]$' or coalesce(v->>3, '') !~ '^[0-6]$'
+        or coalesce(v->>1, '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' or coalesce(v->>4, '') !~ '^([01][0-9]|2[0-3]):[0-5][0-9]$';
+      -- enkel een echte verschuiving van een eigen uur: het oude uur was van deze lesgever en is weg, het nieuwe staat er nu
+      continue when not exists (select 1 from jsonb_array_elements(coalesce(oud->(v->>0), '[]'::jsonb)) z
+                                 where z->>0 = v->>1 and z->>1 = v->>2 and z->>2 = p.id::text)
+                 or exists (select 1 from jsonb_array_elements(coalesce(r->(v->>0), '[]'::jsonb)) z
+                             where z->>0 = v->>1 and z->>1 = v->>2)
+                 or not exists (select 1 from jsonb_array_elements(coalesce(r->(v->>3), '[]'::jsonb)) z
+                                 where z->>0 = v->>4 and z->>1 = v->>2 and z->>2 = p.id::text);
+      for b in select q.* from boekingen q
+                where q.les = v->>2 and q.status <> 'intern' and q.start > now() and telt(q)
+                  and extract(dow from q.start at time zone 'Europe/Brussels')::int = (v->>0)::int
+                  and to_char(q.start at time zone 'Europe/Brussels', 'HH24:MI') = v->>1 loop
+        ns := (date_trunc('day', b.start at time zone 'Europe/Brussels')
+               + make_interval(days => ((v->>3)::int + 6) % 7 - ((v->>0)::int + 6) % 7, mins => hm(v->>4))) at time zone 'Europe/Brussels';
+        begin
+          update boekingen set start = ns, eind = ns + (b.eind - b.start) where id = b.id;
+        exception when others then null;   -- kan niet mee (al voorbij, volzet …): blijft staan en krijgt hieronder een melding
+        end;
+      end loop;
+    end loop;
+    perform set_config('lvr.verplaats', '', true);
+  end if;
+
+  -- wie nog op een uur staat dat nu uit het rooster is, krijgt een melding (de lesgever ziet hen bij haar deelnemers/afspraken)
+  for b in select q.* from boekingen q
+            where q.status <> 'intern' and q.les <> 'zaal' and q.start > now() and telt(q)
+              and exists (select 1 from jsonb_array_elements(coalesce(oud->(extract(dow from q.start at time zone 'Europe/Brussels')::int::text), '[]'::jsonb)) z
+                           where z->>0 = to_char(q.start at time zone 'Europe/Brussels', 'HH24:MI') and z->>1 = q.les and z->>2 = p.id::text)
+              and not exists (select 1 from jsonb_array_elements(coalesce(r->(extract(dow from q.start at time zone 'Europe/Brussels')::int::text), '[]'::jsonb)) z
+                               where z->>0 = to_char(q.start at time zone 'Europe/Brussels', 'HH24:MI') and z->>1 = q.les) loop
+    perform meld(b.user_id, 'Je les gaat niet door op dat uur',
+      coalesce(c->'lessen'->b.les->>'naam', b.les) || ' van ' || nl_moment(b.start)
+        || ' is verplaatst of geschrapt. Kies een nieuw moment of annuleer je plaats.',
+      les_pagina(b.les), 'rooster:' || b.id || ':' || to_char(b.start, 'YYYYMMDDHH24MI'));
+  end loop;
 end $$;
 
 -- ── CAFÉ HUREN (EVENEMENTEN) ───────────────────────────────────────────
@@ -696,7 +823,19 @@ begin
   if length(regexp_replace(telefoon, '\D', '', 'g')) < 8 then raise exception 'Vul een geldig telefoonnummer in.'; end if;
   if gegevens is null or jsonb_typeof(gegevens) <> 'object' then gegevens := '{}'::jsonb; end if;
   if length(gegevens::text) > 4000 then raise exception 'Je antwoorden zijn te lang.'; end if;
-  if (select count(*) from verhuur r where r.user_id = auth.uid() and r.status = 'aangevraagd') >= 3 then
+  -- enkel de velden van de vragenlijst bewaren, elk met het juiste soort waarde (de beheerpagina toont ze)
+  gegevens := jsonb_strip_nulls(jsonb_build_object(
+    'richtprijs',  case when jsonb_typeof(gegevens->'richtprijs') = 'number' then gegevens->'richtprijs' end,
+    'kinderen',    case when jsonb_typeof(gegevens->'kinderen')   = 'number' then gegevens->'kinderen' end,
+    'extras',      case when jsonb_typeof(gegevens->'extras') = 'array' then
+                     (select coalesce(jsonb_agg(left(t.x, 60)), '[]'::jsonb)
+                        from jsonb_array_elements_text(gegevens->'extras') with ordinality t(x, n) where t.n <= 20) end,
+    'gelegenheid', left(gegevens->>'gelegenheid', 80),  'opstelling', left(gegevens->>'opstelling', 80),
+    'catering',    left(gegevens->>'catering', 200),    'drank',      left(gegevens->>'drank', 200),
+    'bedrijf',     left(gegevens->>'bedrijf', 100),     'btw',        left(gegevens->>'btw', 30),
+    'opmerkingen', left(gegevens->>'opmerkingen', 1000)));
+  -- hoogstens 3 aanvragen die nog op een antwoord wachten (oude, voorbije aanvragen tellen niet mee)
+  if (select count(*) from verhuur r where r.user_id = auth.uid() and r.status = 'aangevraagd' and r.eind > now()) >= 3 then
     raise exception 'Je hebt al 3 aanvragen die nog wachten op een antwoord.';
   end if;
   fout := verhuur_conflict(van, tot, null);
@@ -729,8 +868,12 @@ begin
   if nieuw = 'bevestigd' then
     if r.status not in ('aangevraagd', 'bevestigd') then raise exception 'Deze aanvraag kan niet meer bevestigd worden.'; end if;
     if r.start <= now() then raise exception 'Dit evenement is al voorbij.'; end if;
-    fout := verhuur_conflict(r.start, r.eind, r.id);
-    if fout is not null then raise exception '%', fout; end if;
+    -- enkel bij het bevestigen zelf nakijken of het café vrij is; prijs of bericht van een bevestigd evenement
+    -- bijwerken moet altijd kunnen
+    if r.status = 'aangevraagd' then
+      fout := verhuur_conflict(r.start, r.eind, r.id);
+      if fout is not null then raise exception '%', fout; end if;
+    end if;
   elsif nieuw = 'geweigerd' then
     if r.status <> 'aangevraagd' then raise exception 'Enkel een nieuwe aanvraag kan je weigeren.'; end if;
   elsif nieuw = 'geannuleerd' then
@@ -738,8 +881,9 @@ begin
   else
     raise exception 'Ongeldige status.';
   end if;
-  if prijs is not null and (prijs < 0 or prijs > 100000) then raise exception 'Ongeldige prijs.'; end if;
-  update verhuur set status = nieuw, prijs = coalesce(prijs, r.prijs),
+  if prijs is not null and (prijs = 'NaN' or prijs < 0 or prijs > 100000) then raise exception 'Ongeldige prijs.'; end if;
+  -- bij bevestigen of bijwerken geldt wat ingevuld is (leeg = geen prijs); anders blijft de prijs staan
+  update verhuur set status = nieuw, prijs = case when nieuw = 'bevestigd' then prijs else coalesce(prijs, r.prijs) end,
                      antwoord = left(coalesce(antwoord, ''), 1000), behandeld = now()
    where id = r.id;
 end $$;
@@ -764,13 +908,17 @@ create or replace function public.bewaar_push(eindpunt text, sleutel_p256dh text
 language plpgsql security definer set search_path = public as $$
 begin
   if auth.uid() is null or not exists (select 1 from profielen where id = auth.uid()) then raise exception 'Meld je eerst aan.'; end if;
-  if eindpunt is null or eindpunt !~ '^https://' or length(eindpunt) > 1000
+  -- enkel de pushdiensten van de browsers (Chrome/Android/Edge, Firefox, Safari/iPhone, Windows)
+  if eindpunt is null or length(eindpunt) > 1000
+     or eindpunt !~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)/'
      or coalesce(sleutel_p256dh, '') !~ '^[A-Za-z0-9_=-]{40,200}$' or coalesce(sleutel_auth, '') !~ '^[A-Za-z0-9_=-]{8,64}$' then
     raise exception 'Ongeldige gegevens voor meldingen.';
   end if;
   insert into push_abonnementen (endpoint, user_id, p256dh, auth)
   values (eindpunt, auth.uid(), sleutel_p256dh, sleutel_auth)
-  on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth;
+  -- zelfde toestel, ander account (gedeelde gsm): overnemen kan enkel met dezelfde sleutels van dat toestel
+  on conflict (endpoint) do update set user_id = excluded.user_id
+    where push_abonnementen.p256dh = excluded.p256dh and push_abonnementen.auth = excluded.auth;
   -- hoogstens 10 toestellen per persoon
   delete from push_abonnementen where user_id = auth.uid() and endpoint in (
     select endpoint from push_abonnementen where user_id = auth.uid() order by aangemaakt desc offset 10);
@@ -804,6 +952,15 @@ language sql stable security definer set search_path = public as $$
     from (select (select y from jsonb_array_elements(coalesce(cfg()->'rooster'->(extract(dow from t at time zone 'Europe/Brussels')::int::text), '[]'::jsonb)) y
                    where y->>0 = to_char(t at time zone 'Europe/Brussels', 'HH24:MI') and y->>1 = les limit 1) as x) r
 $$;
+
+-- Op welke pagina reserveer je deze les? (voor de link in een melding)
+create or replace function public.les_pagina(les text) returns text
+language sql stable security definer set search_path = public as $$
+  select case when les = 'massage' then 'massage.html'
+              when coalesce(cfg()->'beurtenkaart'->'lessen', '[]'::jsonb) ? les then 'yoga.html'
+              else 'account.html#reservaties' end
+$$;
+revoke all on function public.les_pagina(text) from public, anon, authenticated;
 
 -- Melding klaarzetten (enkel als die persoon meldingen aanzette); de Edge Function verstuurt ze
 create or replace function public.meld(ontvanger uuid, titel text, tekst text, url text default 'app.html', sleutel text default null) returns void
@@ -874,7 +1031,7 @@ begin
   elsif new.status is distinct from old.status then
     if new.status = 'bevestigd' then
       perform meld(new.user_id, '🎉 Je feest is bevestigd!', new.soort || ' op ' || wanneer || '.'
-        || coalesce(' Prijs: € ' || replace(to_char(new.prijs, 'FM9999990.00'), '.', ','), '') || ' Tot dan!', 'huren.html');
+        || coalesce(' Prijs: € ' || replace(to_char(new.prijs, 'FM9999990.00'), '.', ',') || '.', '') || ' Tot dan!', 'huren.html');
     elsif new.status = 'geweigerd' then
       perform meld(new.user_id, 'Je aanvraag: ' || lower(new.soort), 'Het lukt helaas niet op ' || wanneer || '.'
         || coalesce(' ' || nullif(new.antwoord, ''), ''), 'huren.html');
@@ -886,6 +1043,11 @@ begin
         perform meld(ontv, 'Aanvraag ingetrokken', new.naam || ' trok de aanvraag in: ' || lower(new.soort) || ', ' || wanneer || '.', 'beheer.html?tab=ev');
       end loop;
     end if;
+  elsif new.status = 'bevestigd' and (new.prijs is distinct from old.prijs or new.antwoord is distinct from old.antwoord) then
+    -- prijs of bericht van een bevestigd evenement bijgewerkt
+    perform meld(new.user_id, 'Nieuws over je feest', new.soort || ' op ' || wanneer || '.'
+      || coalesce(' Prijs: € ' || replace(to_char(new.prijs, 'FM9999990.00'), '.', ',') || '.', '')
+      || coalesce(' ' || nullif(new.antwoord, ''), ''), 'huren.html');
   end if;
   return null;
 end $$;
@@ -918,7 +1080,8 @@ create or replace function public.melding_boeking() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare ontv uuid; n text;
 begin
-  if tg_op = 'UPDATE' and old.status = 'wacht-op-betaling' and new.status in ('bevestigd', 'betaald')
+  if ((tg_op = 'INSERT' and new.status = 'bevestigd')
+      or (tg_op = 'UPDATE' and old.status = 'wacht-op-betaling' and new.status in ('bevestigd', 'betaald')))
      and coalesce((cfg()->'lessen'->new.les->>'max')::int, 0) = 1 then
     select p.naam into n from profielen p where p.id = new.user_id;
     for ontv in select * from afspraak_ontvangers(new.les, new.start) loop
@@ -936,17 +1099,17 @@ begin
   end if;
   if tg_op = 'UPDATE' then
     if new.start is distinct from old.start and new.status <> 'intern' and new.start > now() then
-      perform meld(new.user_id, '🔁 Je les is verplaatst', les_titel(new.les, new.start) || ': nu op ' || nl_moment(new.start)
-        || ' (was ' || nl_moment(old.start) || ').', 'yoga.html');
+      perform meld(new.user_id, case when coalesce((cfg()->'lessen'->new.les->>'max')::int, 0) = 1 then '🔁 Je afspraak is verplaatst' else '🔁 Je les is verplaatst' end,
+        les_titel(new.les, new.start) || ': nu op ' || nl_moment(new.start) || ' (was ' || nl_moment(old.start) || ').', les_pagina(new.les));
     end if;
-  elsif old.status not in ('intern', 'wacht-op-betaling') and old.start > now() and auth.uid() is distinct from old.user_id then
+  elsif tg_op = 'DELETE' and old.status not in ('intern', 'wacht-op-betaling') and old.start > now() and auth.uid() is distinct from old.user_id then
     perform meld(old.user_id, 'Je reservatie is geannuleerd', les_titel(old.les, old.start) || ' op ' || nl_moment(old.start)
-      || ' gaat voor jou niet door. Vragen? Stuur ons een berichtje.', 'yoga.html');
+      || ' gaat voor jou niet door. Vragen? Stuur ons een berichtje.', les_pagina(old.les));
   end if;
   return null;
 end $$;
 drop trigger if exists melding_bij_boeking on public.boekingen;
-create trigger melding_bij_boeking after update or delete on public.boekingen
+create trigger melding_bij_boeking after insert or update or delete on public.boekingen
   for each row execute function public.melding_boeking();
 
 -- Herinnering de dag voor de les (elke dag rond 18 uur, via pg_cron)
@@ -957,9 +1120,12 @@ begin
   for b in select x.* from boekingen x
             where x.status <> 'intern' and x.les <> 'zaal' and telt(x)
               and (x.start at time zone 'Europe/Brussels')::date = morgen loop
-    perform meld(b.user_id, '🧘 Morgen: ' || les_titel(b.les, b.start),
-      'Om ' || to_char(b.start at time zone 'Europe/Brussels', 'HH24:MI') || ' in La Vie en Rose. Kan je toch niet? Annuleer op tijd in de app.',
-      'yoga.html', 'herinnering:' || b.id);
+    -- de herinnering komt de avond voordien: zelf annuleren kan dan enkel nog als de les ver genoeg weg is
+    perform meld(b.user_id, case when b.les = 'massage' then '💆 Morgen: ' else '🧘 Morgen: ' end || les_titel(b.les, b.start),
+      'Om ' || to_char(b.start at time zone 'Europe/Brussels', 'HH24:MI') || ' in La Vie en Rose. Kan je toch niet? '
+        || case when b.start >= now() + make_interval(hours => coalesce((cfg()->'regels'->>'annulerenTotUurVooraf')::int, 24))
+                then 'Annuleer op tijd in de app.' else 'Stuur ons een berichtje.' end,
+      les_pagina(b.les), 'herinnering:' || b.id);
     n := n + 1;
   end loop;
   delete from meldingen where aangemaakt < now() - interval '30 days';
@@ -1012,8 +1178,27 @@ begin
       from boekingen b join profielen q on q.id = b.user_id
      where b.start >= van and b.start < tot and telt(b) and b.status <> 'intern'
        and coalesce((cfg()->'lessen'->b.les->>'max')::int, 0) = 1
-       and (is_admin() or pro_lessen(p) ? b.les)
+       and (is_admin() or (pro_lessen(p) ? b.les and auth.uid() in (select afspraak_ontvangers(b.les, b.start))))
      order by b.start;
+end $$;
+
+-- Lesgever van dat uur (bv. de massagetherapeut) of beheerder: een 1-op-1-afspraak annuleren.
+-- De klant krijgt de melding "Je reservatie is geannuleerd".
+create or replace function public.annuleer_afspraak(boeking uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare b boekingen; p profielen;
+begin
+  select * into p from profielen where id = auth.uid();
+  if p.id is null then raise exception 'Meld je eerst aan.'; end if;
+  select * into b from boekingen where id = boeking for update;
+  if b.id is null or b.status = 'intern' or coalesce((cfg()->'lessen'->b.les->>'max')::int, 0) <> 1 then
+    raise exception 'Deze afspraak bestaat niet (meer).';
+  end if;
+  if not (is_admin() or (p.goedgekeurd and coalesce((cfg()->'types'->p.type->>'pro')::boolean, false)
+                         and pro_lessen(p) ? b.les and auth.uid() in (select afspraak_ontvangers(b.les, b.start)))) then
+    raise exception 'Enkel de lesgever van dit uur of de beheerder kan deze afspraak annuleren.';
+  end if;
+  delete from boekingen where id = boeking;
 end $$;
 
 -- ── BEURTENKAARTEN ─────────────────────────────────────────────────────
@@ -1038,6 +1223,8 @@ begin
   select x into k from jsonb_array_elements(coalesce(cfg()->'beurtenkaart'->'kaarten', '[]'::jsonb)) x
    where (x->>'beurten')::int = kaart limit 1;
   if k is null then raise exception 'Deze beurtenkaart bestaat niet.'; end if;
+  -- één aanvraag tegelijk per lid, ook als twee toestellen tegelijk aanvragen
+  perform pg_advisory_xact_lock(hashtext('beurten:' || auth.uid()));
   if exists (select 1 from beurten where user_id = auth.uid() and status = 'aangevraagd') then
     raise exception 'Je hebt al een beurtenkaart aangevraagd. Betaal ze bij de lesgever.';
   end if;
@@ -1056,6 +1243,7 @@ create or replace function public.bevestig_beurtenkaart(aanvraag uuid, betaald n
 language plpgsql security definer set search_path = public as $$
 begin
   if not beheert_beurten() then raise exception 'Enkel de lesgever of de beheerder kan beurten bevestigen.'; end if;
+  if betaald is not null and (betaald = 'NaN' or betaald < 0 or betaald > 100000) then raise exception 'Ongeldig bedrag.'; end if;
   update beurten set status = 'bevestigd', bevestigd_op = now(), bevestigd_door = auth.uid(),
                      bedrag = greatest(coalesce(betaald, bedrag), 0)
    where id = aanvraag and status = 'aangevraagd' and (user_id <> auth.uid() or is_admin());
@@ -1077,6 +1265,9 @@ create or replace function public.geef_beurten(klant uuid, aantal_beurten int, b
 language plpgsql security definer set search_path = public as $$
 begin
   if not beheert_beurten() then raise exception 'Enkel de lesgever of de beheerder kan beurten geven.'; end if;
+  if betaald is not null and (betaald = 'NaN' or betaald > 100000) then raise exception 'Ongeldig bedrag.'; end if;
+  -- zelfde slot als bij het boeken: het saldo kan niet onder nul door tegelijk te boeken en te corrigeren
+  perform pg_advisory_xact_lock(hashtext('boekingen'));
   if not exists (select 1 from profielen where id = klant) then raise exception 'Klant niet gevonden.'; end if;
   if klant = auth.uid() and not is_admin() then raise exception 'Je kan jezelf geen beurten geven.'; end if;
   if aantal_beurten is null or aantal_beurten = 0 or abs(aantal_beurten) > 50 then
@@ -1152,7 +1343,7 @@ language plpgsql security definer set search_path = public as $$
 declare b boekingen;
 begin
   if not beheert_beurten() then raise exception 'Enkel de lesgever of de beheerder kan dit.'; end if;
-  select * into b from boekingen where id = boeking;
+  select * into b from boekingen where id = boeking for update;   -- twee keer tegelijk uitschrijven telt maar één keer
   if b.id is null or not (coalesce(cfg()->'beurtenkaart'->'lessen', '[]'::jsonb) ? b.les) then
     raise exception 'Deze reservatie bestaat niet (meer).';
   end if;
@@ -1171,42 +1362,67 @@ declare m text;
 begin
   if not is_admin() then raise exception 'Enkel voor de beheerder.'; end if;
   select email into m from profielen where id = uid;
+  perform ontkoppel_lessen(uid);         -- de lessen blijven in het rooster, zonder lesgever (de beheerder kiest een nieuwe)
   delete from auth.users where id = uid;
   delete from beheerders where email = m and email <> 'pieterv-d-s@hotmail.com';
 end $$;
 
-revoke all on function public.zet_instellingen(jsonb)   from anon;
-revoke all on function public.verwijder_gebruiker(uuid) from anon;
-revoke all on function public.zet_mijn_uren(jsonb)      from anon;
+-- Let op: 'from anon' alleen volstaat niet, want elke functie is standaard uitvoerbaar voor iedereen (PUBLIC).
+-- Daarom: recht weg bij PUBLIC en anon, en uitdrukkelijk geven aan aangemelde gebruikers.
+revoke all on function public.zet_instellingen(jsonb) from public, anon;
+grant execute on function public.zet_instellingen(jsonb) to authenticated;
+revoke all on function public.verwijder_gebruiker(uuid) from public, anon;
+grant execute on function public.verwijder_gebruiker(uuid) to authenticated;
+revoke all on function public.zet_mijn_uren(jsonb, jsonb) from public, anon;
+grant execute on function public.zet_mijn_uren(jsonb, jsonb) to authenticated;
 revoke all on function public.beurten_saldo(uuid)       from public, anon, authenticated;
-revoke all on function public.mijn_beurten()            from anon;
-revoke all on function public.vraag_beurtenkaart(int)   from anon;
-revoke all on function public.trek_aanvraag_in()        from anon;
-revoke all on function public.bevestig_beurtenkaart(uuid, numeric) from anon;
-revoke all on function public.weiger_aanvraag(uuid)     from anon;
-revoke all on function public.geef_beurten(uuid, int, numeric, text, boolean) from anon;
-revoke all on function public.zoek_klanten(text)        from anon;
-revoke all on function public.beurten_overzicht()       from anon;
-revoke all on function public.deelnemers(timestamptz, timestamptz) from anon;
-revoke all on function public.schrijf_uit(uuid, boolean) from anon;
+revoke all on function public.mijn_beurten() from public, anon;
+grant execute on function public.mijn_beurten() to authenticated;
+revoke all on function public.vraag_beurtenkaart(int) from public, anon;
+grant execute on function public.vraag_beurtenkaart(int) to authenticated;
+revoke all on function public.trek_aanvraag_in() from public, anon;
+grant execute on function public.trek_aanvraag_in() to authenticated;
+revoke all on function public.bevestig_beurtenkaart(uuid, numeric) from public, anon;
+grant execute on function public.bevestig_beurtenkaart(uuid, numeric) to authenticated;
+revoke all on function public.weiger_aanvraag(uuid) from public, anon;
+grant execute on function public.weiger_aanvraag(uuid) to authenticated;
+revoke all on function public.geef_beurten(uuid, int, numeric, text, boolean) from public, anon;
+grant execute on function public.geef_beurten(uuid, int, numeric, text, boolean) to authenticated;
+revoke all on function public.zoek_klanten(text) from public, anon;
+grant execute on function public.zoek_klanten(text) to authenticated;
+revoke all on function public.beurten_overzicht() from public, anon;
+grant execute on function public.beurten_overzicht() to authenticated;
+revoke all on function public.deelnemers(timestamptz, timestamptz) from public, anon;
+grant execute on function public.deelnemers(timestamptz, timestamptz) to authenticated;
+revoke all on function public.schrijf_uit(uuid, boolean) from public, anon;
+grant execute on function public.schrijf_uit(uuid, boolean) to authenticated;
 grant execute on function public.bezetting(timestamptz, timestamptz) to anon, authenticated;
 grant execute on function public.aantal_leden() to anon, authenticated;
 grant execute on function public.verhuur_bezet(timestamptz, timestamptz) to anon, authenticated;
 grant execute on function public.push_sleutel() to anon, authenticated;
-revoke all on function public.bewaar_push(text, text, text) from anon;
-revoke all on function public.verwijder_push(text) from anon;
-revoke all on function public.test_melding() from anon;
+revoke all on function public.bewaar_push(text, text, text) from public, anon;
+grant execute on function public.bewaar_push(text, text, text) to authenticated;
+revoke all on function public.verwijder_push(text) from public, anon;
+grant execute on function public.verwijder_push(text) to authenticated;
+revoke all on function public.test_melding() from public, anon;
+grant execute on function public.test_melding() to authenticated;
 revoke all on function public.meld(uuid, text, text, text, text) from public, anon, authenticated;
 revoke all on function public.beheerders_ids() from public, anon, authenticated;
 revoke all on function public.beurten_beheerders() from public, anon, authenticated;
 revoke all on function public.plan_herinneringen() from public, anon, authenticated;
 revoke all on function public.stuur_meldingen() from public, anon, authenticated;
 revoke all on function public.les_titel(text, timestamptz) from public, anon, authenticated;
-revoke all on function public.mijn_afspraken(timestamptz, timestamptz) from anon;
+revoke all on function public.mijn_afspraken(timestamptz, timestamptz) from public, anon;
+grant execute on function public.mijn_afspraken(timestamptz, timestamptz) to authenticated;
 grant execute on function public.verhuur_vrij(timestamptz, timestamptz) to anon, authenticated;
-revoke all on function public.vraag_verhuur(timestamptz, timestamptz, boolean, text, int, text, text, jsonb) from anon;
-revoke all on function public.trek_verhuur_in(uuid) from anon;
-revoke all on function public.zet_verhuur_status(uuid, text, numeric, text) from anon;
+revoke all on function public.vraag_verhuur(timestamptz, timestamptz, boolean, text, int, text, text, jsonb) from public, anon;
+grant execute on function public.vraag_verhuur(timestamptz, timestamptz, boolean, text, int, text, text, jsonb) to authenticated;
+revoke all on function public.trek_verhuur_in(uuid) from public, anon;
+grant execute on function public.trek_verhuur_in(uuid) to authenticated;
+revoke all on function public.zet_verhuur_status(uuid, text, numeric, text) from public, anon;
+grant execute on function public.zet_verhuur_status(uuid, text, numeric, text) to authenticated;
+revoke all on function public.annuleer_afspraak(uuid) from public, anon;
+grant execute on function public.annuleer_afspraak(uuid) to authenticated;
 
 -- ── STARTWAARDEN ───────────────────────────────────────────────────────
 insert into public.beheerders (email) values ('pieterv-d-s@hotmail.com') on conflict do nothing;
@@ -1214,7 +1430,7 @@ insert into public.vaste_lesgevers (email, naam, type, extra_lessen) values ('gw
   on conflict (email) do update set naam = excluded.naam, type = excluded.type,
     extra_lessen = (select coalesce(jsonb_agg(distinct x), '[]'::jsonb) from jsonb_array_elements(vaste_lesgevers.extra_lessen || excluded.extra_lessen) x);
 
-insert into public.instellingen (id, config) values (1, '{"lessen":{"yoga":{"naam":"Yoga","duur":60,"max":25,"prijs":7,"stijlen":["Hatha yoga","Vinyasa flow","Yin yoga","Yoga Nidra"]},"kine":{"naam":"Kinesitherapie","duur":45,"max":1,"prijs":40,"binnenkort":true},"groep":{"naam":"Groepsles","duur":60,"max":12,"prijs":15,"binnenkort":true},"massage":{"naam":"Massage","duur":60,"max":1,"prijs":60}},"rooster":{"0":[["10:00","yoga"],["11:30","kine"]],"1":[["09:00","yoga"],["18:00","groep"]],"2":[["09:00","kine"]],"3":[["12:00","yoga"],["17:00","kine"],["18:00","groep"],["19:30","yoga"]],"4":[["16:00","kine"]],"5":[["07:00","yoga"]],"6":[["10:00","yoga"],["16:00","groep"]]},"openingsuren":{"0":["07:00","22:00"],"1":["07:00","22:00"],"2":["07:00","22:00"],"3":["07:00","22:00"],"4":["07:00","22:00"],"5":["07:00","22:00"],"6":["07:00","22:00"]},"gesloten":{},"regels":{"betaaltermijnMin":5,"boekenTotMinVooraf":60,"annulerenTotUurVooraf":24,"maxUrenPerWeek":10,"zaalDuren":[60,90,120]},"zaal":{"prijs":20,"binnenkort":true},"beurtenkaart":{"lessen":["yoga"],"kaarten":[{"beurten":10,"prijs":70}]},"types":{"lid":{"pro":false,"zaal":false,"lessen":[]},"kinesist":{"pro":true,"zaal":true,"lessen":["kine"]},"yoga-instructeur":{"pro":true,"zaal":true,"lessen":["yoga"]},"groepslesgever":{"pro":true,"zaal":true,"lessen":["groep"]},"masseur":{"pro":true,"zaal":true,"lessen":["massage"]}},"verhuur":{"prijzen":{"cafeUur":null,"zaalUur":null},"minUren":2,"minDagenVooraf":7},"migratie":4}'::jsonb)
+insert into public.instellingen (id, config) values (1, '{"lessen":{"yoga":{"naam":"Yoga","duur":60,"max":25,"prijs":7,"stijlen":["Hatha yoga","Vinyasa flow","Yin yoga","Yoga Nidra"]},"kine":{"naam":"Kinesitherapie","duur":45,"max":1,"prijs":40,"binnenkort":true},"groep":{"naam":"Groepsles","duur":60,"max":12,"prijs":15,"binnenkort":true},"massage":{"naam":"Massage","duur":60,"max":1,"prijs":60}},"rooster":{"0":[["10:00","yoga"],["11:30","kine"]],"1":[["09:00","yoga"],["18:00","groep"]],"2":[["09:00","kine"]],"3":[["12:00","yoga"],["17:00","kine"],["18:00","groep"],["19:30","yoga"]],"4":[["16:00","kine"]],"5":[["07:00","yoga"]],"6":[["10:00","yoga"],["16:00","groep"]]},"openingsuren":{"0":["07:00","22:00"],"1":["07:00","22:00"],"2":["07:00","22:00"],"3":["07:00","22:00"],"4":["07:00","22:00"],"5":["07:00","22:00"],"6":["07:00","22:00"]},"gesloten":{},"regels":{"betaaltermijnMin":5,"boekenTotMinVooraf":60,"annulerenTotUurVooraf":24,"maxUrenPerWeek":10,"wekenVooruit":6,"zaalDuren":[60,90,120]},"zaal":{"prijs":20,"binnenkort":true},"beurtenkaart":{"lessen":["yoga"],"kaarten":[{"beurten":10,"prijs":70}]},"types":{"lid":{"pro":false,"zaal":false,"lessen":[]},"kinesist":{"pro":true,"zaal":true,"lessen":["kine"]},"yoga-instructeur":{"pro":true,"zaal":true,"lessen":["yoga"]},"groepslesgever":{"pro":true,"zaal":true,"lessen":["groep"]},"masseur":{"pro":true,"zaal":true,"lessen":["massage"]}},"verhuur":{"prijzen":{"cafeUur":null,"zaalUur":null},"minUren":2,"minDagenVooraf":7},"migratie":4}'::jsonb)
 on conflict (id) do nothing;
 
 -- ── OMSCHAKELING oktober 2026 ──────────────────────────────────────────
@@ -1239,7 +1455,7 @@ alter table public.profielen enable trigger controleer_gewijzigd_profiel;
 -- ── OMSCHAKELING oktober 2026 (2) ──────────────────────────────────────
 -- Voorlopig enkel yoga online (max. 25 personen, met beurtenkaart); kinesitherapie,
 -- groepslessen en zaalhuur staan op de website als "binnenkort".
--- Gebeurt één keer: daarna past de beheerder dit aan via assets/boeken.js → Regels naar database sturen.
+-- Gebeurt één keer: daarna past de beheerder dit aan via assets/boeken.js → Beheer → Regels naar de database sturen.
 update public.instellingen set
   config = config
     || jsonb_build_object('lessen', (select jsonb_object_agg(e.key,
@@ -1311,6 +1527,28 @@ update public.instellingen
        bijgewerkt = now()
  where id = 1 and exists (select 1 from jsonb_array_elements(coalesce(config->'beurtenkaart'->'kaarten', '[]'::jsonb)) k
                            where k->>'beurten' = '10' and k->>'prijs' is null);
+
+-- ── OMSCHAKELING december 2026 (2): boekingsperiode en vangnet ─────────
+-- Hoe ver vooruit kan je boeken (weken, de lopende week meegeteld): dezelfde waarde als in assets/boeken.js.
+update public.instellingen
+   set config = jsonb_set(config, '{regels,wekenVooruit}', '6'::jsonb), bijgewerkt = now()
+ where id = 1 and config ? 'regels' and not (config->'regels' ? 'wekenVooruit');
+-- Vangnet in de tabel zelf: één bevestigde massage per uur, wat er ook gebeurt.
+-- Lukt dit niet (er staan al dubbele afspraken)? Dan blijft de controle in controleer_boeking de enige bescherming.
+do $$
+begin
+  -- bestaande tijdstippen met seconden op de minuut zetten (zonder controles en zonder melding "verplaatst")
+  alter table public.boekingen disable trigger controleer_gewijzigde_boeking;
+  alter table public.boekingen disable trigger melding_bij_boeking;
+  update public.boekingen set start = date_trunc('minute', start), eind = date_trunc('minute', eind)
+   where start <> date_trunc('minute', start) or eind <> date_trunc('minute', eind);
+  alter table public.boekingen enable trigger controleer_gewijzigde_boeking;
+  alter table public.boekingen enable trigger melding_bij_boeking;
+  create unique index if not exists boekingen_massage_uniek on public.boekingen (les, start)
+    where les = 'massage' and status in ('bevestigd', 'betaald');
+exception when others then
+  raise notice 'Vangnet massage: % — kijk na of er dubbele afspraken staan.', sqlerrm;
+end $$;
 
 -- ── MELDINGEN: AUTOMATISCH VERSTUREN ───────────────────────────────────
 -- pg_net (internetverzoeken vanuit de database) en pg_cron (taken op een vast uur).

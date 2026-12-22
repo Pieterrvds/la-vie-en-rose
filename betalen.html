@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Betalen – La Vie en Rose</title>
+<meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700&family=Nunito:wght@300;400;500;600;700;800&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
@@ -20,6 +21,11 @@
 .methode label:hover{border-color:var(--rose);transform:translateX(4px);}
 .methode input:checked+label{border-color:var(--rose-d);background:var(--rose-pale);box-shadow:0 6px 20px rgba(192,120,120,.15);}
 .methode input:focus-visible+label{outline:2px solid var(--rose-d);outline-offset:2px;}
+/* betaalwijze die nog niet werkt: wel zichtbaar ("binnenkort"), niet kiesbaar */
+.methode.binnenkort label{cursor:default;opacity:.55;background:transparent;border-style:dashed;}
+.methode.binnenkort label:hover{border-color:var(--border);transform:none;}
+.methode.binnenkort .m-check{display:none;}
+.m-binnenkort{display:inline-block;vertical-align:middle;margin:0 0 2px .35rem;font-size:.62rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--espresso2);border:1px solid var(--border);border-radius:50px;padding:2px 8px;white-space:nowrap;}
 .m-icon{width:46px;height:46px;border-radius:14px;background:var(--vanilla);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;box-shadow:0 2px 10px var(--shadow);transition:transform .25s;}
 .methode input:checked+label .m-icon{transform:scale(1.08) rotate(-4deg);}
 .m-naam{font-weight:800;color:var(--espresso);font-size:1rem;}
@@ -35,13 +41,13 @@
 .rij b{color:var(--espresso);font-weight:700;text-align:right;}
 .totaal{border-top:1px solid var(--border);margin-top:.7rem;padding-top:1rem;display:flex;justify-content:space-between;align-items:baseline;}
 .totaal span{font-size:.92rem;font-weight:700;color:var(--espresso2);}
-.totaal b{font-family:'Playfair Display',serif;font-size:1.9rem;color:var(--rose-d);}
+.totaal b{font-family:'Playfair Display',serif;font-variant-numeric:lining-nums;font-size:1.9rem;color:var(--rose-d);}
 .annuleer{display:block;margin:1.1rem auto 0;background:none;border:none;color:var(--rose-d);font-family:'Nunito',sans-serif;font-size:.85rem;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
 .annuleer:hover{color:var(--espresso);}
 .veilig{display:flex;align-items:center;justify-content:center;gap:.4rem;font-size:.8rem;font-weight:600;color:var(--muted);margin-top:1rem;}
 .fout-card{padding:3rem 2.5rem;text-align:center;max-width:540px;margin:0 auto;}
 .fout-card p{color:var(--espresso2);margin-bottom:1.75rem;line-height:1.7;}
-@media(max-width:900px){.pay-grid{grid-template-columns:1fr;}.samenvatting{position:static;order:-1;}.pay-card{padding:1.5rem;}}
+@media(max-width:900px){.pay-grid{grid-template-columns:minmax(0,1fr);}.samenvatting{position:static;order:-1;}.pay-card{padding:1.5rem;}}
 </style>
 <meta name="theme-color" content="#FDF8EE">
 <script src="assets/splash.js"></script>
@@ -78,12 +84,16 @@
 </main>
 
 <script>
+// Online betalen is nog niet gekoppeld (zie betaal()). Zolang ONLINE_BETALEN false is, kan je enkel
+// "Betalen aan de bar" kiezen; de andere betaalwijzen staan er als "binnenkort" en zijn niet kiesbaar.
+var ONLINE_BETALEN=false;
 var METHODES=[
-  {id:'bancontact',naam:'Bancontact',sub:'Betaal met je bankkaart of de Bancontact-app',icon:'💳'},
-  {id:'payconiq',naam:'Payconiq',sub:'Scan de QR-code met je bank-app',icon:'📱'},
-  {id:'kaart',naam:'Kredietkaart',sub:'Visa, Mastercard',icon:'💳'},
-  {id:'bar',naam:'Betalen aan de bar',sub:'Betaal ter plaatse vóór je sessie',icon:'☕'}
+  {id:'bar',naam:'Betalen aan de bar',sub:'Betaal ter plaatse vóór je sessie',icon:'☕'},
+  {id:'bancontact',naam:'Bancontact',sub:'Betaal met je bankkaart of de Bancontact-app',icon:'💳',online:true},
+  {id:'payconiq',naam:'Payconiq',sub:'Scan de QR-code met je bank-app',icon:'📱',online:true},
+  {id:'kaart',naam:'Kredietkaart',sub:'Visa, Mastercard',icon:'💳',online:true}
 ];
+function kiesbaar(m){return ONLINE_BETALEN||!m.online;}
 var bookingId=new URLSearchParams(location.search).get('booking');
 var booking=null,slot=null;
 
@@ -117,10 +127,11 @@ function render(){
   toon(stappen(3)+'<div class="pay-grid"><div class="card pay-card sr left"><p class="eyebrow">Betaalmethode</p><h2 class="card-title">Hoe wil je betalen?</h2>'+
     '<div class="notice" id="klok" style="margin-bottom:1.25rem;"></div><div class="methodes">'+
     METHODES.map(function(m,i){
-      return '<div class="methode"><input type="radio" name="methode" id="m-'+m.id+'" value="'+m.id+'"'+(i===0?' checked':'')+' onchange="updateKnop()">'+
-        '<label for="m-'+m.id+'"><span class="m-icon">'+m.icon+'</span><span><div class="m-naam">'+m.naam+'</div><div class="m-sub">'+m.sub+'</div></span><span class="m-check"></span></label></div>';
+      var kan=kiesbaar(m);
+      return '<div class="methode'+(kan?'':' binnenkort')+'"><input type="radio" name="methode" id="m-'+m.id+'" value="'+m.id+'"'+(i===0?' checked':'')+(kan?'':' disabled')+' onchange="updateKnop()">'+
+        '<label for="m-'+m.id+'"><span class="m-icon">'+m.icon+'</span><span><div class="m-naam">'+m.naam+(kan?'':' <span class="m-binnenkort">Binnenkort</span>')+'</div><div class="m-sub">'+m.sub+'</div></span>'+(kan?'<span class="m-check"></span>':'')+'</label></div>';
     }).join('')+'</div>'+
-    '<div class="notice">🚧 Online betalen wordt binnenkort geactiveerd. Kies voorlopig <b>Betalen aan de bar</b> om je reservatie te bevestigen.</div>'+
+    (ONLINE_BETALEN?'':'<div class="notice">🚧 Online betalen kan nog niet, dat volgt binnenkort. Je bevestigt je reservatie nu met <b>Betalen aan de bar</b>: je betaalt ter plaatse, vóór je sessie.</div>')+
     '</div>'+
     '<aside class="card samenvatting les-'+slot.lesId+' sr right"><p class="eyebrow">Je reservatie</p>'+
     '<div class="les-mini"><div class="ic">'+slot.les.icon+'</div><div><div class="nm">'+esc(slot.les.naam)+'</div><div class="wn">'+fmtDatum(slot.datum)+' · '+slot.tijd+' – '+boekingEind(booking,slot)+'</div></div></div>'+
@@ -130,7 +141,7 @@ function render(){
     '<div class="rij"><span>Duur</span><b>'+fmtUren(boekingDuur(booking,slot)/60)+'</b></div>'+
     '<div class="totaal"><span>Te betalen</span><b>'+fmtEuro(booking.bedrag)+'</b></div>'+
     '<button class="btn btn-primary btn-block" id="betaalKnop" style="margin-top:1.4rem;" onclick="betaal()"></button>'+
-    '<div class="veilig">🔒 Veilig betalen</div>'+
+    '<div class="veilig">'+(ONLINE_BETALEN?'🔒 Veilig betalen':'☕ Je betaalt ter plaatse, niet online')+'</div>'+
     '<button class="annuleer" onclick="annuleer()">Reservatie annuleren</button></aside></div>');
   updateKnop();tik();klok=setInterval(tik,1000);
 }

@@ -25,7 +25,7 @@
 
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem;}
 .kpi{padding:1.1rem 1.25rem;}
-.kpi b{display:block;font-family:'Playfair Display',serif;font-size:1.7rem;color:var(--rose-d);line-height:1.1;}
+.kpi b{display:block;font-family:'Playfair Display',serif;font-size:1.7rem;color:var(--rose-d);line-height:1.1;font-variant-numeric:lining-nums;}
 .kpi span{font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.04em;}
 .dag{margin-bottom:1.25rem;}
 .dag-kop{font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--rose-d);margin:0 0 .5rem .25rem;}
@@ -131,7 +131,7 @@
 </main>
 
 <script>
-var weekStart=mondayOf(new Date()),filter='alle',boekingen=[],profielen=[],zoekterm='';
+var weekStart=mondayOf(nuBe()),filter='alle',boekingen=[],profielen=[],zoekterm='';
 
 function tabs(actief){
   var wacht=profielen.filter(wachtOpGoedkeuring).length;
@@ -144,12 +144,17 @@ function toonTab(t){huidigeTab=t;render();}
 
 /* ── RESERVATIES ── */
 function laadWeek(){
-  return DB.admin.boekingen(weekStart,addDays(weekStart,7)).then(function(d){
+  var tot=addDays(weekStart,7);
+  // ook de bevestigde evenementen van de week: lessen tijdens een evenement vallen weg (slotsVoorDag)
+  var ev=haalVerhuur(weekStart,tot).then(function(v){CACHE.verhuur=v;}).catch(function(){});
+  return Promise.all([DB.admin.boekingen(weekStart,tot),ev]).then(function(r){
     var nu=Date.now();   // vervallen onbetaalde reservaties niet tonen
-    boekingen=d.filter(function(b){return !(b.status==='wacht-op-betaling'&&vervaltOm(b)<=nu);});
+    boekingen=r[0].filter(function(b){return !(b.status==='wacht-op-betaling'&&vervaltOm(b)<=nu);});
   });
 }
-function wijzigWeek(n){weekStart=n===0?mondayOf(new Date()):addDays(weekStart,7*n);laadWeek().then(render).catch(fout);}
+// Valt deze reservatie tijdens een bevestigd evenement? (dan is het café verhuurd en gaat de les niet door)
+function tijdensEvenement(b){var x=parseSlot(b.slotId,true);if(!x)return false;var s=x.start.getTime();return b.status!=='intern'&&verhuurdOp(s,s+b.duur*60000);}
+function wijzigWeek(n){weekStart=n===0?mondayOf(nuBe()):addDays(weekStart,7*n);laadWeek().then(render).catch(fout);}
 function zichtbaar(){return boekingen.filter(function(b){return filter==='alle'||b.status===filter;});}
 function lesInfo(b){var s=parseSlot(b.slotId);var lesId=b.slotId.split('_')[1];var les=b.status==='intern'?{naam:b.activiteit,icon:activiteitIcon(b.activiteit)}:lesId==='zaal'?ZAAL:LESSEN[lesId]||{naam:lesId,icon:'•'};return {les:les,tijd:b.slotId.slice(11,16),datum:new Date(b.slotId.slice(0,10)+'T00:00'),s:s};}
 
@@ -162,7 +167,7 @@ function paneelReservaties(){
   var h='<div class="balk"><div class="balk-l"><button class="knop rond" onclick="wijzigWeek(-1)" aria-label="Vorige week">‹</button>'+
     '<button class="knop" onclick="wijzigWeek(0)">Deze week</button><button class="knop rond" onclick="wijzigWeek(1)" aria-label="Volgende week">›</button>'+
     '<span class="week-titel">'+weekStart.getDate()+' '+MAANDEN[weekStart.getMonth()]+' – '+eind.getDate()+' '+MAANDEN[eind.getMonth()]+' '+eind.getFullYear()+'</span></div>'+
-    '<div class="balk-r"><select class="knop" onchange="filter=this.value;render()">'+[['alle','Alle statussen'],['wacht-op-betaling','Wacht op betaling'],['bevestigd','Betalen aan de bar'],['betaald','Betaald'],['intern','Ingepland (eigen)']].map(function(o){
+    '<div class="balk-r"><select class="knop" aria-label="Toon reservaties met deze status" onchange="filter=this.value;render()">'+[['alle','Alle statussen'],['wacht-op-betaling','Wacht op betaling'],['bevestigd','Betalen aan de bar'],['betaald','Betaald'],['intern','Ingepland (eigen)']].map(function(o){
       return '<option value="'+o[0]+'"'+(filter===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+
     '<button class="knop" onclick="exportCsv()">⬇️ CSV</button><button class="knop" onclick="laadWeek().then(render).catch(fout)">↻ Vernieuwen</button></div></div>'+
     '<div class="kpis"><div class="card kpi"><b>'+lijst.length+'</b><span>Reservaties</span></div><div class="card kpi"><b>'+fmtUren(zaalUren).replace(' uur','u')+'</b><span>Zaalhuur</span></div>'+
@@ -178,8 +183,8 @@ function paneelReservaties(){
       return '<div class="rij"><div class="uur">'+i.tijd+' – '+eindTijd(i.tijd,b.duur)+'</div>'+
         '<div class="wat">'+i.les.icon+' '+esc(i.les.naam)+(b.voorWie?'<small>voor '+esc(b.voorWie)+'</small>':'')+'</div>'+
         '<div class="wie">'+esc(p.naam||'?')+' '+(p.type?typeBadge(p):'')+'<small>'+esc(p.email||'')+(b.opmerking?' · “'+esc(b.opmerking)+'”':'')+'</small></div>'+
-        (wees(b)?'<div class="wees">⚠️ Dit uur staat niet meer in het rooster</div>':'')+
-        '<div class="acties">'+(wees(b)?'<button class="knop" onclick="verplaatsVraag(\''+b.id+'\')">🔁 Verplaats</button>':'')+'<span class="status '+st+'">'+statusLabel(b)+'</span><span class="bedrag">'+fmtEuro(b.bedrag)+'</span>'+
+        (tijdensEvenement(b)?'<div class="wees">⚠️ Het café is dan verhuurd voor een evenement</div>':wees(b)?'<div class="wees">⚠️ Dit uur staat niet meer in het rooster</div>':'')+
+        '<div class="acties">'+(wees(b)||tijdensEvenement(b)?'<button class="knop" onclick="verplaatsVraag(\''+b.id+'\')">🔁 Verplaats</button>':'')+'<span class="status '+st+'">'+statusLabel(b)+'</span><span class="bedrag">'+fmtEuro(b.bedrag)+'</span>'+
         (b.status!=='betaald'&&b.status!=='intern'?'<button class="knop groen" onclick="zetBetaald(\''+b.id+'\')">✓ Betaald</button>':'')+
         '<button class="knop rood" onclick="annuleer(\''+b.id+'\')">'+(b.status==='intern'?'Verwijderen':'Annuleren')+'</button></div></div>';
     }).join('')+'</div></div>';
@@ -194,17 +199,23 @@ function bezettingOverzicht(){
     rijen.push('<div class="bz-rij les-'+s.lesId+(isVoorbij(s)?' voorbij':'')+'"><div class="bz-wanneer"><b>'+DAGEN_KORT[s.datum.getDay()]+' '+s.datum.getDate()+'/'+(s.datum.getMonth()+1)+' · '+s.tijd+'</b>'+s.les.icon+' '+esc(slotNaam(s))+' · '+esc(s.trainer)+'</div>'+
       bezettingHtml(wie.length,s.les.max)+'<div class="bz-wie">'+(wie.length?wie.map(function(b){return esc((b.profiel&&b.profiel.naam)||'?')+(b.voorWie?' (voor '+esc(b.voorWie)+')':'');}).join(', '):'<i>nog niemand</i>')+'</div></div>');
   });
-  return '<details class="card bz" open><summary>📊 Bezetting van de lessen deze week</summary>'+(rijen.length?rijen.join(''):'<div class="leeg">Geen lessen in deze week.</div>')+'</details>';
+  var ev=CACHE.verhuur.filter(function(v){return v.start<beVan(addDays(weekStart,7)).getTime()&&v.eind>beVan(weekStart).getTime();}).map(function(v){
+    var a=beKlok(v.start),b=beKlok(v.eind);
+    return '<div class="bz-rij"><div class="bz-wanneer"><b>'+DAGEN_KORT[a.getDay()]+' '+a.getDate()+'/'+(a.getMonth()+1)+' · '+pad(a.getHours())+':'+pad(a.getMinutes())+' – '+pad(b.getHours())+':'+pad(b.getMinutes())+'</b>🎉 Café verhuurd voor een evenement</div><div class="bz-wie"><i>de lessen op dat moment vallen weg</i> · <a href="#" onclick="toonTab(\'ev\');return false;">bekijk bij Evenementen</a></div></div>';});
+  return '<details class="card bz" open><summary>📊 Bezetting van de lessen deze week</summary>'+ev.join('')+(rijen.length?rijen.join(''):ev.length?'':'<div class="leeg">Geen lessen in deze week.</div>')+'</details>';
 }
 // Les-reservatie op een uur dat niet (meer) in het rooster staat?
 function wees(b){var les=b.slotId.split('_')[1];return les!=='zaal'&&b.status!=='intern'&&!parseSlot(b.slotId);}
 function verplaatsVraag(id){
   var b=boekingen.find(function(x){return x.id===id;});if(!b)return;
   var i=lesInfo(b),les=b.slotId.split('_')[1],ma=mondayOf(i.datum),opties=[];
-  for(var k=0;k<7;k++)slotsVoorDag(addDays(ma,k)).forEach(function(s){if(s.lesId===les)opties.push(s);});
+  // enkel uren die nog komen; volzette uren en uren waar de klant al staat, kan je niet kiezen
+  for(var k=0;k<7;k++)slotsVoorDag(addDays(ma,k)).forEach(function(s){if(s.lesId===les&&!isVoorbij(s))opties.push(s);});
+  var bezet=function(s){var wie=boekingen.filter(function(x){return x.slotId===s.id&&x.id!==b.id;});
+    return wie.some(function(x){return x.userId===b.userId;})?'staat hier al':wie.length>=s.les.max?'volzet':'';};
   ed.venster('<h2 class="card-title">Reservatie verplaatsen</h2><p style="color:var(--espresso2);">'+esc((b.profiel||{}).naam||'?')+' · '+fmtDatum(i.datum)+' om '+i.tijd+'. Kies het nieuwe uur in dezelfde week:</p>'+
-    (opties.length?opties.map(function(s){return '<button class="knop" style="width:100%;justify-content:flex-start;margin-top:.5rem;" onclick="verplaats(\''+id+'\',\''+s.id+'\')">'+s.les.icon+' '+fmtDatum(s.datum)+' · '+s.tijd+' · '+esc(slotNaam(s))+'</button>';}).join('')
-      :'<p>Er is die week geen '+esc(i.les.naam.toLowerCase())+' meer in het rooster.</p>')+
+    (opties.length?opties.map(function(s){var nee=bezet(s);return '<button class="knop" style="width:100%;justify-content:flex-start;margin-top:.5rem;'+(nee?'opacity:.55;':'')+'"'+(nee?' disabled':'')+' onclick="verplaats(\''+id+'\',\''+s.id+'\')">'+s.les.icon+' '+fmtDatum(s.datum)+' · '+s.tijd+' · '+esc(slotNaam(s))+(nee?' · <i>'+nee+'</i>':'')+'</button>';}).join('')
+      :'<p>Er is die week geen komende '+esc(i.les.naam.toLowerCase())+' meer in het rooster. Annuleer de reservatie of spreek een ander moment af met de klant.</p>')+
     '<div class="m-knoppen" style="margin-top:1rem;"><button class="knop" onclick="ed.sluit()">Annuleren</button></div>');
 }
 function verplaats(id,slotId){
@@ -215,7 +226,9 @@ function zetBetaald(id){DB.admin.zetStatus(id,'betaald').then(function(){showToa
 function annuleer(id){
   var b=boekingen.find(function(x){return x.id===id;});if(!b)return;
   var i=lesInfo(b);
-  if(!confirm('Reservatie annuleren?\n\n'+i.les.naam+' · '+fmtDatum(i.datum)+' '+i.tijd+'\n'+((b.profiel||{}).naam||'')))return;
+  if(!confirm('Reservatie annuleren?\n\n'+i.les.naam+' · '+fmtDatum(i.datum)+' '+i.tijd+'\n'+((b.profiel||{}).naam||'')+
+    (b.beurt?'\n\nDe klant krijgt de beurt terug'+((function(){var x=parseSlot(b.slotId,true);return x&&isVoorbij(x);})()?' (ook al is de les voorbij)':'')+'.':'')+
+    (b.status!=='intern'?'\nDe klant krijgt een melding als die meldingen aan heeft staan.':'')))return;
   DB.admin.annuleer(id).then(function(){showToast('Reservatie geannuleerd');}).then(laadWeek).then(render).catch(fout);
 }
 function exportCsv(){
@@ -248,12 +261,26 @@ function ledenHtml(lijst){
 }
 function tekenLeden(){var z=zoekterm.toLowerCase();document.getElementById('ledenLijst').innerHTML=ledenHtml(profielen.filter(function(p){return !z||(p.naam+' '+p.email).toLowerCase().indexOf(z)>=0;}));}
 function laadLeden(){return DB.admin.profielen().then(function(d){profielen=d;});}
-function keurGoed(id,ja){DB.admin.wijzigProfiel(id,{goedgekeurd:ja}).then(function(){showToast(ja?'✓ Goedgekeurd':'Goedkeuring ingetrokken');}).then(laadLeden).then(render).catch(fout);}
-function wijzigType(id,type){DB.admin.wijzigProfiel(id,{type:type,goedgekeurd:!getType(type).pro}).then(function(){showToast('Type aangepast');}).then(laadLeden).then(render).catch(fout);}
+function keurGoed(id,ja){
+  var p=profielen.find(function(x){return x.id===id;})||{},n=ja?0:lessenVan(id);
+  if(n&&!confirm((p.naam||p.email)+' geeft nog '+n+' les'+(n>1?'sen':'')+' in het rooster. Trek je de goedkeuring in, dan blijven die lessen in het rooster staan, maar zonder lesgever: kies er daarna een andere lesgever voor (tabblad Rooster) of haal ze weg.\n\nToch intrekken?')){render();return;}
+  DB.admin.wijzigProfiel(id,{goedgekeurd:ja}).then(function(){showToast(ja?'✓ Goedgekeurd':'Goedkeuring ingetrokken');}).then(function(){return n?laadInst().then(function(){zetRooster(dbInst.config.rooster);if(ed)ed.laad(dbInst.config.rooster,dbInst.config.gesloten||{});}):null;}).then(laadLeden).then(render).catch(fout);
+}
+// Hoeveel lessen staan er in het rooster op naam van dit account?
+function lessenVan(id){var n=0,r=dbInst&&dbInst.config&&dbInst.config.rooster||{};Object.keys(r).forEach(function(d){(r[d]||[]).forEach(function(x){if(x[2]===id)n++;});});return n;}
+function wijzigType(id,type){
+  var p=profielen.find(function(x){return x.id===id;})||{},n=lessenVan(id);
+  if(n&&proLessen({type:type}).length===0&&!confirm((p.naam||p.email)+' geeft nog '+n+' les'+(n>1?'sen':'')+' in het rooster. Als je het type wijzigt, blijven die lessen in het rooster staan, maar zonder lesgever: kies er daarna een andere lesgever voor (tabblad Rooster) of haal ze weg.\n\nToch wijzigen?')){render();return;}
+  DB.admin.wijzigProfiel(id,{type:type,goedgekeurd:!getType(type).pro}).then(function(){showToast('Type aangepast');}).then(laadLeden).then(render).catch(fout);
+}
 function verwijderLid(id){
-  var p=profielen.find(function(x){return x.id===id;});
-  if(!confirm('Account van '+(p.naam||p.email)+' volledig verwijderen?\nOok alle reservaties van dit account worden verwijderd. Dit kan niet ongedaan gemaakt worden.'))return;
-  DB.admin.verwijderGebruiker(id).then(function(){showToast('Account verwijderd');}).then(laadLeden).then(render).catch(fout);
+  var p=profielen.find(function(x){return x.id===id;}),nu=new Date(),n=lessenVan(id);
+  var ev=verhuur.filter(function(v){return v.user_id===id&&new Date(v.eind)>nu&&(v.status==='aangevraagd'||v.status==='bevestigd');});
+  var let_op='';
+  if(ev.length)let_op+='\n\nLET OP: ook '+ev.length+' komend'+(ev.length>1?'e evenementen of aanvragen worden':' evenement of aanvraag wordt')+' gewist:\n'+ev.map(function(v){return ' • '+(v.status==='bevestigd'?'BEVESTIGD':'aanvraag')+': '+v.soort+', '+evTijd(v);}).join('\n');
+  if(n)let_op+='\n\nDit account geeft nog '+n+' les'+(n>1?'sen':'')+' in het rooster: die blijven in het rooster staan, maar zonder lesgever. Kies er daarna een andere lesgever voor (tabblad Rooster) of haal ze weg.';
+  if(!confirm('Account van '+(p.naam||p.email)+' volledig verwijderen?\nOok alle reservaties van dit account worden verwijderd. Dit kan niet ongedaan gemaakt worden.'+let_op))return;
+  DB.admin.verwijderGebruiker(id).then(function(){showToast('Account verwijderd');}).then(function(){return Promise.all([laadLeden(),laadVerhuur()]);}).then(render).catch(fout);
 }
 
 /* ── ROOSTER ── Weekrooster slepen met de muis (de kalender zelf staat in assets/rooster-editor.js).
@@ -286,18 +313,22 @@ function verschuivingen(){
 // Nieuw tijdstip van een reservatie als haar les verschuift (in dezelfde week, ma–zo)
 function nieuwStart(b,naar){
   var d=new Date(b.slotId.slice(0,10)+'T00:00'),dag=addDays(d,((naar.dow+6)%7)-((d.getDay()+6)%7));
-  return new Date(dag.getFullYear(),dag.getMonth(),dag.getDate(),0,naar.min);
+  return beTijd(dag.getFullYear(),dag.getMonth(),dag.getDate(),0,naar.min);
 }
 /* Publiceren: reservaties van verschoven lessen gaan mee; andere geraakte reservaties eerst tonen */
 function rePubliceer(nieuw){
   var nu=new Date(),schuif=verschuivingen(),dicht=ed.naarGesloten();
-  DB.admin.boekingen(nu,addDays(nu,400)).then(function(lijst){
+  DB.admin.boekingen(nuBe(),addDays(nuBe(),400)).then(function(lijst){
     var vrij=Date.now(),mee=[];
     var geraakt=lijst.filter(function(b){return !(b.status==='wacht-op-betaling'&&vervaltOm(b)<=vrij);}).map(function(b){
       var d=new Date(b.slotId.slice(0,10)+'T00:00'),dow=d.getDay(),t=b.slotId.slice(11,16),les=b.slotId.split('_')[1],van=naarMin(t),tot=van+b.duur;
       if(les!=='zaal'&&b.status!=='intern'){
         var naar=schuif[dow+'|'+t+'|'+les];
-        if(naar){mee.push({b:b,start:nieuwStart(b,naar)});return null;}
+        if(naar){
+          var ns=nieuwStart(b,naar);
+          if(ns<=nu){var nk=beKlok(ns);return {b:b,reden:'het nieuwe uur ('+fmtDatum(nk).toLowerCase()+' om '+pad(nk.getHours())+':'+pad(nk.getMinutes())+') is al voorbij'};}
+          mee.push({b:b,start:ns});return null;
+        }
         if(!(nieuw[dow]||[]).some(function(x){return x[0]===t&&x[1]===les;}))return {b:b,reden:'staat niet meer in het rooster'};
         var g=(dicht[dow]||[]).find(function(g){return naarMin(g[0])<tot&&naarMin(g[1])>van;});
         return g?{b:b,reden:'valt in de gesloten periode '+g[0]+' – '+g[1]}:null;
@@ -311,7 +342,7 @@ function rePubliceer(nieuw){
       return '<div><b>'+fmtDatum(i.datum)+' '+i.tijd+'</b> · '+i.les.icon+' '+esc(i.les.naam)+' · '+esc(p.naam||'?')+'<br><small>'+extra+'</small></div>';};
     ed.venster((mee.length?'<h2 class="card-title">🔁 '+mee.length+' reservatie'+(mee.length>1?'s gaan':' gaat')+' mee</h2>'+
         '<p style="color:var(--espresso2);line-height:1.6;font-size:.92rem;">Deze lessen verschuif je; de reservaties verhuizen automatisch mee naar het nieuwe uur. De klant ziet het nieuwe uur bij <i>Mijn reservaties</i>. Laat het de klant gerust ook even weten.</p>'+
-        '<div class="m-lijst">'+mee.map(function(m){return rij(m.b,'→ wordt '+fmtDatum(m.start).toLowerCase()+' om '+pad(m.start.getHours())+':'+pad(m.start.getMinutes()));}).join('')+'</div>':'')+
+        '<div class="m-lijst">'+mee.map(function(m){var k=beKlok(m.start);return rij(m.b,'→ wordt '+fmtDatum(k).toLowerCase()+' om '+pad(k.getHours())+':'+pad(k.getMinutes()));}).join('')+'</div>':'')+
       (geraakt.length?'<h2 class="card-title">⚠️ '+geraakt.length+' komende reservatie'+(geraakt.length>1?'s':'')+' geraakt</h2>'+
         '<p style="color:var(--espresso2);line-height:1.6;font-size:.92rem;">Deze reservaties blijven bestaan op het oude uur. Verplaats ze daarna in het tabblad <b>Reservaties</b> (knop <i>Verplaats</i>) of annuleer ze.</p>'+
         '<div class="m-lijst">'+geraakt.map(function(g){return rij(g.b,esc(g.reden));}).join('')+'</div>':'')+
@@ -331,14 +362,27 @@ function reOpslaan(nieuw,mee){
     // rooster én gesloten periodes (🔒) uit de kalender
     var cfg=Object.assign({},d&&d.config||configVoorDatabase(nieuw),{rooster:nieuw,gesloten:ed.naarGesloten()});
     return DB.admin.zetInstellingen(cfg).then(laadInst).then(function(){
-      // reservaties van verschoven lessen mee verplaatsen
-      return Promise.all((mee||[]).map(function(m){return DB.admin.verplaats(m.b.id,m.start,m.b.duur);}));
+      // reservaties van verschoven lessen mee verplaatsen: één voor één (twee lessen die van plaats wisselen
+      // lukken pas in een tweede ronde), en wat niet kan wordt gemeld in plaats van stil over te slaan
+      var rest=(mee||[]).slice(),mislukt=[];
+      var ronde=function(n){
+        var vorige=rest;rest=[];mislukt=[];
+        return vorige.reduce(function(p,m){return p.then(function(){
+          return DB.admin.verplaats(m.b.id,m.start,m.b.duur).catch(function(e){rest.push(m);mislukt.push({m:m,reden:String(e)});});});},Promise.resolve())
+          .then(function(){return rest.length&&rest.length<vorige.length&&n<5?ronde(n+1):null;});
+      };
+      return ronde(0).then(function(){window._mislukt=mislukt;mee=(mee||[]).filter(function(m){return !mislukt.some(function(x){return x.m===m;});});});
     }).then(function(){
       zetRooster(dbInst.config.rooster);zetUren(dbInst.config);ed.laad(dbInst.config.rooster,dbInst.config.gesloten||{});
       return laadWeek().catch(function(){});
     }).then(function(){
       render();
       showToast('✓ Rooster gepubliceerd'+((mee||[]).length?' · '+mee.length+' reservatie'+(mee.length>1?'s':'')+' verplaatst':''));
+      var mis=window._mislukt||[];
+      if(mis.length)ed.venster('<h2 class="card-title">⚠️ '+mis.length+' reservatie'+(mis.length>1?'s konden':' kon')+' niet mee</h2>'+
+        '<p style="color:var(--espresso2);line-height:1.6;font-size:.92rem;">Het rooster is gepubliceerd, maar deze reservaties staan nog op het oude uur. Verplaats ze in het tabblad <b>Reservaties</b> (knop <i>Verplaats</i>) of annuleer ze.</p>'+
+        '<div class="m-lijst">'+mis.map(function(x){var i=lesInfo(x.m.b),p=x.m.b.profiel||{};return '<div><b>'+fmtDatum(i.datum)+' '+i.tijd+'</b> · '+i.les.icon+' '+esc(i.les.naam)+' · '+esc(p.naam||'?')+'<br><small>'+esc(x.reden)+'</small></div>';}).join('')+'</div>'+
+        '<div class="m-knoppen"><button class="knop groen" onclick="ed.sluit()">OK</button></div>');
     });
   }).catch(fout);
 }
@@ -353,7 +397,7 @@ function laadVerhuur(){return DB.verhuur.alle().then(function(d){verhuur=d||[];}
 function evNieuw(){return verhuur.filter(function(v){return v.status==='aangevraagd'&&new Date(v.start)>new Date();}).length;}
 var EV_STATUS={aangevraagd:['wacht','Nieuwe aanvraag'],bevestigd:['betaald','Bevestigd'],geweigerd:['intern','Geweigerd'],geannuleerd:['intern','Geannuleerd'],ingetrokken:['intern','Ingetrokken door klant']};
 function evTijd(v){
-  var a=new Date(v.start),b=new Date(v.eind),u=(b-a)/36e5;
+  var a=beKlok(v.start),b=beKlok(v.eind),u=(new Date(v.eind)-new Date(v.start))/36e5;
   return fmtDatum(a)+' '+a.getFullYear()+' · '+pad(a.getHours())+':'+pad(a.getMinutes())+' – '+pad(b.getHours())+':'+pad(b.getMinutes())+
     (b.toDateString()!==a.toDateString()?' (volgende dag)':'')+' · '+fmtUren(u);
 }
@@ -375,28 +419,31 @@ function paneelEvenementen(){
     '<div><label for="pDagen">Minimum dagen op voorhand</label><input id="pDagen" type="number" min="0" max="90" value="'+VERHUUR.minDagenVooraf+'"></div></div>'+
     '<button class="knop groen" onclick="bewaarVerhuurRegels()">Opslaan</button></details>';
   if(!lijst.length)return h+'<div class="card leeg">'+(evFilter==='nieuw'?'Geen nieuwe aanvragen. 🎉':evFilter==='komend'?'Nog geen bevestigde evenementen.':'Nog geen aanvragen.')+'</div>';
-  return h+lijst.map(evKaart).join('');
+  return h+lijst.map(function(v){try{return evKaart(v);}catch(e){return '<div class="card evk uit"><b>'+esc(v.soort||'Aanvraag')+'</b> van '+esc(v.naam||'?')+': deze aanvraag kan niet getoond worden ('+esc(e&&e.message||e)+').</div>';}}).join('');
 }
 function evKaart(v){
-  var g=v.gegevens||{},s=verhuurSoort(v.soort),st=EV_STATUS[v.status]||['intern',v.status],open=v.status==='aangevraagd'||v.status==='bevestigd';
+  var g=v.gegevens&&typeof v.gegevens==='object'&&!Array.isArray(v.gegevens)?v.gegevens:{},s=verhuurSoort(v.soort),st=EV_STATUS[v.status]||['intern',v.status],open=v.status==='aangevraagd'||v.status==='bevestigd';
   var voorbij=new Date(v.eind)<new Date(),wa=waNummer(v.telefoon),em=v.profielen&&v.profielen.email;
   var rij=function(k,w){return w?'<div><b>'+k+':</b> '+esc(w)+'</div>':'';};
   // overlap met andere open aanvragen of bevestigde evenementen
   var botst=open?verhuur.filter(function(x){return x.id!==v.id&&(x.status==='aangevraagd'||x.status==='bevestigd')&&x.start<v.eind&&x.eind>v.start;}):[];
-  var richt=g.richtprijs!=null?g.richtprijs:verhuurPrijs((new Date(v.eind)-new Date(v.start))/36e5,v.met_zaal);
-  var h='<div class="card evk '+v.status+(open&&!voorbij?'':' uit')+'"><div class="evk-kop"><div><div class="evk-wat">'+s.icon+' '+esc(v.soort)+(g.gelegenheid?' <small style="font-family:Nunito,sans-serif;font-weight:600;font-size:.9rem;color:var(--muted)">· '+esc(g.gelegenheid)+'</small>':'')+'</div>'+
+  // 'gegevens' komt van de klant: enkel een echt getal aanvaarden als richtprijs, enkel een lijst als extra's
+  var richt=typeof g.richtprijs==='number'&&isFinite(g.richtprijs)&&g.richtprijs>=0?g.richtprijs:verhuurPrijs((new Date(v.eind)-new Date(v.start))/36e5,v.met_zaal);
+  var extras=Array.isArray(g.extras)?g.extras.filter(function(x){return typeof x==='string';}).join(', '):'';
+  var tekst=function(x){return typeof x==='string'||typeof x==='number'?String(x):'';};
+  var h='<div class="card evk '+v.status+(open&&!voorbij?'':' uit')+'"><div class="evk-kop"><div><div class="evk-wat">'+s.icon+' '+esc(v.soort)+(tekst(g.gelegenheid)?' <small style="font-family:Nunito,sans-serif;font-weight:600;font-size:.9rem;color:var(--muted)">· '+esc(tekst(g.gelegenheid))+'</small>':'')+'</div>'+
     '<div class="evk-wanneer">'+evTijd(v)+'</div></div><span class="status '+st[0]+'">'+st[1]+(voorbij?' · voorbij':'')+'</span></div>'+
-    '<div class="evk-grid">'+rij('Ruimte',v.met_zaal?'Café + terras + grote zaal':'Café + terras')+rij('Gasten',v.gasten+(g.kinderen?' (waarvan '+g.kinderen+' kinderen)':''))+
-      rij('Inrichting',g.opstelling)+rij('Eten en drinken',g.catering)+rij('Drank',g.drank)+rij('Extra’s',(g.extras||[]).join(', '))+
-      rij('Bedrijf',[g.bedrijf,g.btw].filter(Boolean).join(' · '))+rij('Richtprijs',richt!=null?fmtEuro(+richt):'')+rij('Aangevraagd op',new Date(v.aangemaakt).toLocaleDateString('nl-BE'))+'</div>'+
-    (g.opmerkingen?'<div class="evk-antw" style="font-style:normal">💬 '+esc(g.opmerkingen)+'</div>':'')+
+    '<div class="evk-grid">'+rij('Ruimte',v.met_zaal?'Café + terras + grote zaal':'Café + terras')+rij('Gasten',v.gasten+(+g.kinderen>0?' (waarvan '+(+g.kinderen)+' kinderen)':''))+
+      rij('Inrichting',tekst(g.opstelling))+rij('Eten en drinken',tekst(g.catering))+rij('Drank',tekst(g.drank))+rij('Extra’s',extras)+
+      rij('Bedrijf',[tekst(g.bedrijf),tekst(g.btw)].filter(Boolean).join(' · '))+rij('Richtprijs',richt!=null?fmtEuro(+richt):'')+rij('Aangevraagd op',new Date(v.aangemaakt).toLocaleDateString('nl-BE'))+'</div>'+
+    (tekst(g.opmerkingen)?'<div class="evk-antw" style="font-style:normal">💬 '+esc(tekst(g.opmerkingen))+'</div>':'')+
     '<div class="evk-contact"><b style="align-self:center;margin-right:.25rem;">'+esc(v.naam)+'</b><a class="knop" href="tel:'+esc(v.telefoon.replace(/[^\d+]/g,''))+'">📞 '+esc(v.telefoon)+'</a>'+
       (wa?'<a class="knop" target="_blank" rel="noopener" href="https://wa.me/'+wa+'">💬 WhatsApp</a>':'')+(em?'<a class="knop" href="mailto:'+esc(em)+'?subject='+encodeURIComponent('Je aanvraag bij La Vie en Rose: '+v.soort)+'">✉️ '+esc(em)+'</a>':'')+'</div>'+
     botst.map(function(x){return '<div class="evk-botst">⚠️ Overlapt met '+(x.status==='bevestigd'?'het bevestigde evenement':'de aanvraag')+' "'+esc(x.soort)+'" van '+esc(x.naam)+' ('+evTijd(x)+')</div>';}).join('')+
     (v.prijs!=null&&v.status==='bevestigd'?'<div><b>Afgesproken prijs:</b> '+fmtEuro(+v.prijs)+'</div>':'')+
     (v.antwoord?'<div class="evk-antw">Jouw bericht: “'+esc(v.antwoord)+'”</div>':'');
   if(open&&!voorbij){
-    h+='<div class="evk-form"><label for="pr-'+v.id+'" style="align-self:center;font-weight:800;">Prijs (€)</label><input id="pr-'+v.id+'" type="number" min="0" step="1" value="'+(v.prijs!=null?+v.prijs:richt!=null?richt:'')+'" placeholder="mag leeg">'+
+    h+='<div class="evk-form"><label for="pr-'+v.id+'" style="align-self:center;font-weight:800;">Prijs (€)</label><input id="pr-'+v.id+'" type="number" min="0" step="1" value="'+esc(v.prijs!=null?+v.prijs:richt!=null?richt:'')+'" placeholder="mag leeg">'+
       '<label for="an-'+v.id+'" style="align-self:center;font-weight:800;">Bericht aan de klant</label><textarea id="an-'+v.id+'" maxlength="1000" placeholder="bv. Leuk! We bellen je deze week om alles te bespreken.">'+esc(v.antwoord||'')+'</textarea>'+
       '<div class="evk-knoppen">'+(v.status==='aangevraagd'?'<button class="knop groen" onclick="evZet(\''+v.id+'\',\'bevestigd\')">✓ Bevestigen</button><button class="knop rood" onclick="evZet(\''+v.id+'\',\'geweigerd\')">✗ Weigeren</button>':
         '<button class="knop groen" onclick="evZet(\''+v.id+'\',\'bevestigd\')">Prijs en bericht bijwerken</button><button class="knop rood" onclick="evZet(\''+v.id+'\',\'geannuleerd\')">Evenement annuleren</button>')+'</div></div>';
@@ -409,22 +456,72 @@ function evZet(id,status){
   if(status==='geannuleerd'&&!confirm('Het bevestigde evenement van '+v.naam+' annuleren? Laat het de klant zeker ook persoonlijk weten.'))return;
   DB.verhuur.zetStatus(id,status,pr===''?null:+pr,an).then(function(){
     showToast(status==='bevestigd'?(v.status==='bevestigd'?'✓ Bijgewerkt':'✓ Bevestigd: het café is dan verhuurd'):status==='geweigerd'?'Aanvraag geweigerd':'Evenement geannuleerd');
-  }).then(laadVerhuur).then(render).catch(fout);
+  }).then(laadVerhuur).then(render).catch(function(e){
+    // de foutmelding van de server is voor de klant geschreven ("Kies een ander tijdstip"): hier hoort dat er niet bij
+    fout(String(e).replace(/\s*Kies een ander tijdstip\.?/,'')+(status==='bevestigd'&&/les|reservatie/.test(String(e))?' Verplaats of annuleer eerst de reservaties op dat moment.':''));
+    laadVerhuur().then(render);
+  });
 }
 function bewaarVerhuurRegels(){
   var num=function(id){var x=document.getElementById(id).value;return x===''?null:+x;};
   var nieuw={prijzen:{cafeUur:num('pCafe'),zaalUur:num('pZaal')},minUren:num('pMin')||2,minDagenVooraf:num('pDagen')==null?7:num('pDagen')};
+  var slecht=function(x){return x!=null&&(isNaN(x)||x<0||x>100000);};
+  if(slecht(nieuw.prijzen.cafeUur)||slecht(nieuw.prijzen.zaalUur))return fout('Een prijs kan niet negatief zijn. Laat het veld leeg voor "prijs op aanvraag".');
+  if(isNaN(nieuw.minUren)||nieuw.minUren<1||nieuw.minUren>12||(nieuw.minUren*2)%1!==0)return fout('Minimum uren: kies 1 tot 12 uur, per half uur.');
+  if(isNaN(nieuw.minDagenVooraf)||nieuw.minDagenVooraf<0||nieuw.minDagenVooraf>90||nieuw.minDagenVooraf%1!==0)return fout('Minimum dagen op voorhand: kies 0 tot 90 hele dagen.');
   // altijd de nieuwste instellingen ophalen, zodat enkel de verhuur verandert
   DB.admin.instellingen().then(function(d){
     return DB.admin.zetInstellingen(Object.assign({},d.config,{verhuur:nieuw}));
   }).then(laadInst).then(function(){zetVerhuur(nieuw);showToast('✓ Prijzen en regels opgeslagen');render();}).catch(fout);
 }
 
+/* ── REGELS NAAR DE DATABASE ──
+   Lessen (prijs, duur, maximum), openingsuren, regels, zaalhuur, beurtenkaart en soorten accounts staan in
+   assets/boeken.js. De server past toe wat in de database staat. Verschillen die twee, dan toont deze kaart wat
+   er verschilt en stuur je de waarden uit het bestand met één klik naar de database. Het rooster, de gesloten
+   periodes en de prijzen voor de verhuur blijven zoals ze in de database staan (die beheer je hier). */
+var REGEL_DELEN=['lessen','openingsuren','regels','zaal','beurtenkaart','types'];
+function plat(o,pad,uit){
+  uit=uit||{};
+  if(o&&typeof o==='object'){var k=Object.keys(o);if(!k.length)uit[pad]=Array.isArray(o)?'[]':'{}';k.forEach(function(x){plat(o[x],pad?pad+' › '+x:x,uit);});}
+  else uit[pad]=o===undefined?'':typeof o==='number'?String(+o):String(o);
+  return uit;
+}
+function regelVerschillen(){
+  if(!dbInst||!dbInst.config||!window.BESTAND_CONFIG)return [];
+  var v=[];
+  REGEL_DELEN.forEach(function(d){
+    var a=plat(dbInst.config[d]===undefined?{}:dbInst.config[d],d),b=plat(BESTAND_CONFIG[d],d),zien={};
+    Object.keys(a).concat(Object.keys(b)).forEach(function(k){
+      if(zien[k])return;zien[k]=1;
+      if(a[k]!==b[k])v.push({wat:k,oud:a[k]===undefined?'(niets)':a[k],nieuw:b[k]===undefined?'(niets)':b[k]});
+    });
+  });
+  return v;
+}
+function regelsKaart(){
+  var v=regelVerschillen();if(!v.length)return '';
+  return '<details class="card" style="padding:1rem 1.25rem;margin-bottom:1rem;border-left:5px solid #B8862A;" open><summary style="font-weight:800;cursor:pointer;">⚙️ De regels in de website verschillen van de database ('+v.length+')</summary>'+
+    '<p style="font-size:.9rem;color:var(--espresso2);line-height:1.6;margin:.5rem 0;">De pagina’s tonen wat in <code>assets/boeken.js</code> staat; de server rekent met wat in de database staat. Stuur de regels naar de database, zodat beide hetzelfde zeggen.</p>'+
+    '<div class="m-lijst" style="font-size:.88rem;">'+v.slice(0,12).map(function(x){return '<div><b>'+esc(x.wat)+'</b><br><small>database: '+esc(x.oud)+' → website: '+esc(x.nieuw)+'</small></div>';}).join('')+
+    (v.length>12?'<div><small>… en nog '+(v.length-12)+' verschillen</small></div>':'')+'</div>'+
+    '<button class="knop groen" style="margin-top:.75rem;" onclick="stuurRegels()">Regels naar de database sturen</button></details>';
+}
+function stuurRegels(){
+  if(!confirm('De regels uit assets/boeken.js naar de database sturen?\n\nHet rooster, de gesloten periodes en de prijzen voor de verhuur blijven ongewijzigd.'))return;
+  // altijd de nieuwste instellingen ophalen, zodat enkel deze onderdelen veranderen
+  DB.admin.instellingen().then(function(d){
+    var cfg=Object.assign({},d&&d.config||{});
+    REGEL_DELEN.forEach(function(k){cfg[k]=JSON.parse(JSON.stringify(BESTAND_CONFIG[k]));});
+    return DB.admin.zetInstellingen(cfg);
+  }).then(laadInst).then(function(){zetUren(dbInst.config);showToast('✓ De database gebruikt nu dezelfde regels als de website');render();}).catch(fout);
+}
+
 /* ── ALGEMEEN ── */
 function fout(e){showToast('⚠️ '+e);}
 function render(){
   var inh=huidigeTab==='res'?paneelReservaties():huidigeTab==='rooster'?paneelRooster():huidigeTab==='ev'?paneelEvenementen():paneelLeden();
-  document.getElementById('inhoud').innerHTML=tabs(huidigeTab)+'<div class="paneel actief">'+inh+'</div>';
+  document.getElementById('inhoud').innerHTML=tabs(huidigeTab)+regelsKaart()+'<div class="paneel actief">'+inh+'</div>';
   if(huidigeTab==='rooster'&&ed)ed.teken();
 }
 

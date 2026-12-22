@@ -102,10 +102,10 @@ function svg(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 var ADRES='Hoogstraat 40, 9308 Aalst';
 var ROUTE='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('La Vie en Rose, '+ADRES);
 
-function groet(){var u=new Date().getHours();return u<12?'Goedemorgen':u<18?'Goedemiddag':'Goedenavond';}
+function groet(){var u=nuBe().getHours();return u<12?'Goedemorgen':u<18?'Goedemiddag':'Goedenavond';}
 function voornaam(n){return String(n||'').trim().split(/\s+/)[0]||'';}
 function dagLabel(d){
-  var v=new Date();v.setHours(0,0,0,0);
+  var v=vandaagBe();
   var x=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-v)/864e5);
   var t=DAGEN[d.getDay()]+' '+d.getDate()+' '+MAANDEN[d.getMonth()];
   return x===0?'Vandaag':x===1?'Morgen':t;
@@ -155,7 +155,7 @@ function teken(u,info){
     rij(esc(levelupLink()),'sport','','Sporten bij LEVEL-UP','Personal training in de zaal achteraan',' target="_blank" rel="noopener"')+'</div>';
 
   if(u&&info.aanvragen.length){
-    h+='<div class="a-sectie"><h2>Je evenement</h2></div><div class="st-lijst">'+info.aanvragen.map(function(v){var d=new Date(v.start);
+    h+='<div class="a-sectie"><h2>Je evenement</h2></div><div class="st-lijst">'+info.aanvragen.map(function(v){var d=beKlok(v.start);
       return rij('huren.html','huren',v.status==='bevestigd'?'ok':'roos',esc(v.soort),(v.status==='bevestigd'?'Bevestigd':'Wacht op antwoord')+' · '+dagLabel(d).toLowerCase()+' om '+pad(d.getHours())+':'+pad(d.getMinutes()));}).join('')+'</div>';
   }
   if(u&&(magBeurtenBeheren(u)||u.isAdmin)){

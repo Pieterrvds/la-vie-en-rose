@@ -46,6 +46,11 @@ async function sleutels(): Promise<Sleutels> {
   return sleutelCache;
 }
 
+// Een pushdienst die niet antwoordt mag de andere meldingen niet ophouden
+function metLimiet<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, nee) => setTimeout(() => nee(new Error("tijdslimiet")), ms))]);
+}
+
 // Wachtende meldingen versturen
 async function verstuur() {
   const { vapid } = await sleutels();
@@ -65,9 +70,9 @@ async function verstuur() {
     let opnieuw = false;
     for (const t of toestellen) {
       try {
-        await server.subscribe({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } })
+        await metLimiet(server.subscribe({ endpoint: t.endpoint, keys: { p256dh: t.p256dh, auth: t.auth } })
           .pushTextMessage(JSON.stringify({ id: m.id, titel: m.titel, tekst: m.tekst, url: m.url }),
-                           { ttl: 24 * 3600, urgency: webpush.Urgency.High });
+                           { ttl: 24 * 3600, urgency: webpush.Urgency.High }), 8000);
         uitslag.verstuurd++;
         await sql`update public.push_abonnementen set laatst_gebruikt = now() where endpoint = ${t.endpoint}`;
       } catch (e) {
@@ -99,6 +104,7 @@ Deno.serve(async (req) => {
     return Response.json(await verstuur(), { headers: CORS });
   } catch (e) {
     console.error(e);
-    return Response.json({ fout: String(e) }, { status: 500, headers: CORS });
+    // de details staan in het logboek van de functie; naar buiten gaat geen interne fouttekst
+    return Response.json({ fout: "Versturen mislukt" }, { status: 500, headers: CORS });
   }
 });

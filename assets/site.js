@@ -29,8 +29,9 @@
     '<a class="wa" href="https://wa.me/32471955489" target="_blank" rel="noopener" aria-label="WhatsApp"><div class="wa-tip">Stuur ons een berichtje</div>'+WA_ICON+'</a>'+
     '<nav id="nav"><a href="index.html" class="nav-logo">La Vie <em>en Rose</em></a>'+
     '<ul class="nav-links">'+NAV_LINKS.map(function(l){return '<li><a href="'+l[0]+'">'+l[1]+'</a></li>';}).join('')+'</ul>'+
-    '<div class="nav-right" id="navRight"><a href="yoga.html" class="nav-pill">🧘 Yoga reserveren</a></div>'+
-    '<button class="hamburger" id="hbg" aria-label="Menu"><span></span><span></span><span></span></button></nav>'+
+    '<div class="nav-right" id="navRight"><a href="yoga.html" class="nav-pill" aria-label="Yoga reserveren">🧘 Yoga<span class="nav-kort">&nbsp;reserveren</span></a></div>'+
+    '<button class="hamburger" id="hbg" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mobMenu"><span></span><span></span><span></span></button></nav>'+
+    '<div class="mob-scrim" id="mobScrim"></div>'+
     '<div class="mob-menu" id="mobMenu">'+links(NAV_LINKS)+links(EXTRA_LINKS)+LU_LINK+
     '<a href="yoga.html" class="mob-pill-m">🧘 Yoga reserveren</a></div>');
 
@@ -40,24 +41,36 @@
       '<div class="foot-lks"><a href="index.html">Home</a>'+links(NAV_LINKS)+
       '<a href="yoga.html">Yoga reserveren</a>'+links(EXTRA_LINKS)+LU_LINK+'</div>'+
       '<div class="foot-copy">© '+new Date().getFullYear()+' La Vie en Rose · Hoogstraat 40, 9308 Aalst · Gemaakt met ❤️</div></div></footer>'+
-      '<div class="toast" id="toast"></div>');
+      '<div class="toast" id="toast" role="status" aria-live="polite"></div>');
     reveal();
   });
 
-  /* Menu */
+  /* Menu (gsm): sluit ook met Escape of een tik ernaast; de pagina eronder scrolt niet mee zolang het open is */
   var hbg=document.getElementById('hbg'),mob=document.getElementById('mobMenu');
-  hbg.addEventListener('click',function(){hbg.classList.toggle('open');mob.classList.toggle('open');});
-  mob.addEventListener('click',function(e){if(e.target.tagName==='A'){hbg.classList.remove('open');mob.classList.remove('open');}});
+  function zetMenu(open){
+    hbg.classList.toggle('open',open);mob.classList.toggle('open',open);
+    hbg.setAttribute('aria-expanded',open?'true':'false');
+    document.documentElement.classList.toggle('lvr-menu-open',open);
+  }
+  hbg.addEventListener('click',function(){zetMenu(!mob.classList.contains('open'));});
+  mob.addEventListener('click',function(e){if(e.target.closest('a'))zetMenu(false);});
+  document.getElementById('mobScrim').addEventListener('click',function(){zetMenu(false);});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&mob.classList.contains('open')){zetMenu(false);hbg.focus();}
+  });
+  // terug uit de geschiedenis (bfcache): het menu staat dan niet meer open
+  window.addEventListener('pageshow',function(e){if(e.persisted)zetMenu(false);});
 
   /* Nav wordt vast na scrollen; voortgangsbalk; parallax */
   var nav=document.getElementById('nav'),pb=document.getElementById('progressBar');
+  var stil=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   function onScroll(){
     var sy=window.scrollY;
     nav.classList.toggle('solid',sy>60||!document.querySelector('.page-hero'));
     var h=document.body.scrollHeight-window.innerHeight;
     pb.style.width=(h>0?sy/h*100:0)+'%';
     var bg=document.querySelector('.ph-bg');
-    if(bg)bg.style.transform='translateY('+(sy*.35)+'px)';
+    if(bg&&!stil)bg.style.transform='translateY('+(sy*.35)+'px)';   // "minder beweging": de foto schuift niet mee
   }
   window.addEventListener('scroll',onScroll,{passive:true});
   window.addEventListener('DOMContentLoaded',onScroll);
@@ -65,7 +78,7 @@
   // <body data-rustig>: rustige pagina (geen vallende blaadjes), bv. de eenvoudige yogapagina
   // ook rustig als de pagina als voorbeeld naast een andere staat (vegen op de gsm, zie assets/app.js)
   var buur=!!(window.LVR_TABS&&LVR_TABS.buur);
-  var reduced=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)||body.hasAttribute('data-rustig')||buur;
+  var reduced=stil||body.hasAttribute('data-rustig')||buur;
 
   /* Cursor */
   var cur=document.getElementById('cursor'),ring=document.getElementById('cursorRing');
@@ -111,7 +124,7 @@
   /* Scroll reveal – ook voor elementen die later via JS worden toegevoegd: roep reveal() opnieuw aan. */
   var io=('IntersectionObserver' in window)?new IntersectionObserver(function(entries){
     entries.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
-  },{threshold:.08,rootMargin:'0px 0px -40px 0px'}):null;
+  },{threshold:0,rootMargin:'0px 0px -40px 0px'}):null;   // drempel 0: een heel hoog blok op een kleine gsm verschijnt ook
   function reveal(){
     document.querySelectorAll('.sr:not(.in):not([data-sr])').forEach(function(el){
       el.setAttribute('data-sr','');

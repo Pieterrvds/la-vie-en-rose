@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Reserveren – La Vie en Rose</title>
+<meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700&family=Nunito:wght@300;400;500;600;700;800&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
@@ -40,7 +41,7 @@
 .rij b{color:var(--espresso);font-weight:700;text-align:right;}
 .totaal{border-top:1px solid var(--border);margin-top:.7rem;padding-top:1rem;display:flex;justify-content:space-between;align-items:baseline;}
 .totaal span{font-size:.92rem;font-weight:700;color:var(--espresso2);}
-.totaal b{font-family:'Playfair Display',serif;font-size:1.9rem;color:var(--rose-d);transition:transform .3s;}
+.totaal b{font-family:'Playfair Display',serif;font-variant-numeric:lining-nums;font-size:1.9rem;color:var(--rose-d);transition:transform .3s;}
 .totaal b.bump{animation:bump .4s;}
 @keyframes bump{50%{transform:scale(1.12);}}
 .samenvatting .btn{margin-top:1.4rem;}
@@ -206,7 +207,7 @@ klaar(function(u){
   if(slot&&metBeurt(slot.lesId)){location.replace('yoga.html?les='+encodeURIComponent(slot.id));return;}
   if(slot&&slot.lesId==='massage'){location.replace('massage.html?les='+encodeURIComponent(slot.id));return;}
   if(slot&&bijLevelup(slot.lesId))return foutScherm('Boeken bij LEVEL-UP',esc(slot.les.naam)+' gaat door in de sportzaal achteraan. Je boekt ze op de website van LEVEL-UP.','<a class="btn btn-primary" href="'+levelupLink()+'" target="_blank" rel="noopener">Naar LEVEL-UP ↗</a>');
-  if(slot&&isBinnenkort(slot.lesId))return foutScherm('Binnenkort online',esc(slot.lesId==='zaal'?'Zaalhuur':slot.les.naam)+' kan je binnenkort online boeken. Voorlopig kan je enkel yoga online reserveren.','<a class="btn btn-primary" href="yoga.html">Naar yoga reserveren</a>');
+  if(slot&&isBinnenkort(slot.lesId))return foutScherm('Binnenkort online',esc(slot.lesId==='zaal'?'Zaalhuur':slot.les.naam)+' kan je binnenkort online boeken. Voorlopig kan je enkel yoga en massage online reserveren.','<div style="display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;"><a class="btn btn-primary" href="yoga.html">Naar yoga reserveren</a><a class="btn btn-outline" href="massage.html">Naar massage reserveren</a></div>');
   if(!slot)return render();
   var dag=new Date(slot.datum);
   Promise.all([DB.laadBezetting(dag,addDays(dag,1)),DB.laadMijn()])

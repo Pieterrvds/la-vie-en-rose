@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>La Vie en Rose – Sports Café · Aalst</title>
+<meta name="description" content="La Vie en Rose in Aalst: yoga en massage bij Gwen, een gezellig café en een plek voor je feest. Hoogstraat 40, 9308 Aalst.">
+<link rel="canonical" href="https://pieterrvds.github.io/la-vie-en-rose/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="La Vie en Rose – Sports Café · Aalst">
+<meta property="og:description" content="Yoga en massage bij Gwen, een gezellig café en een plek voor je feest. Hoogstraat 40, 9308 Aalst.">
+<meta property="og:url" content="https://pieterrvds.github.io/la-vie-en-rose/">
+<meta property="og:image" content="https://pieterrvds.github.io/la-vie-en-rose/icons/roos-512.png">
+<meta property="og:locale" content="nl_BE">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700&family=Nunito:wght@300;400;500;600;700&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
@@ -47,10 +55,10 @@ gap:normal;}
 .nav-links{display:flex;gap:2.5rem;list-style:none;margin-left:auto;margin-right:2.5rem;}
 .nav-links a:hover::after{transform:scaleX(1);}
 .nav-pill{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;font-weight:700;letter-spacing:.04em;background:var(--rose-d);color:white;padding:.6rem 1.5rem;border-radius:50px;border:none;cursor:pointer;text-decoration:none;box-shadow:0 4px 18px rgba(192,120,120,.38);transition:background .2s,transform .15s;white-space:normal;}
-.hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:6px;border:none;background:none;margin-left:auto;}
+.hamburger{margin-left:auto;}   /* de rest (tikvlak 44 × 44 px) staat in assets/site.css */
 
 /* ═══════════════════════ HERO ═══════════════════════ */
-.hero{height:100vh;min-height:700px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.hero{height:100vh;min-height:700px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background-color:var(--espresso);}   /* donker, ook als de foto niet laadt */
 .hero-layer-bg{position:absolute;inset:-20%;z-index:0;background-image:url('https://images.unsplash.com/photo-1471879832106-c7ab9e0cee23?w=1800&q=85');background-size:cover;background-position:center;will-change:transform;filter:brightness(.38) saturate(.7) sepia(.2);}
 .hero-layer-mid{position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse 80% 70% at 50% 30%,rgba(232,164,160,.18) 0%,transparent 65%),linear-gradient(180deg,rgba(61,32,7,.62) 0%,rgba(61,32,7,.12) 38%,rgba(61,32,7,.48) 100%);will-change:transform;}
 .hero-content{position:relative;z-index:3;text-align:center;padding:2rem;max-width:860px;margin:0 auto;}
@@ -89,7 +97,7 @@ gap:normal;}
 .stat-cell:hover::after{transform:scaleY(1);}
 .stat-cell>*{position:relative;z-index:1;}
 .stat-cell:last-child{border-right:none;}
-.stat-n{font-family:'Playfair Display',serif;font-size:2.6rem;font-weight:700;color:var(--rose-d);line-height:1;display:block;transition:transform .3s;}
+.stat-n{font-family:'Playfair Display',serif;font-variant-numeric:lining-nums;font-size:2.6rem;font-weight:700;color:var(--rose-d);line-height:1;display:block;transition:transform .3s;}   /* lining-nums: anders leest de 0 als een letter o */
 .stat-cell:hover .stat-n{transform:scale(1.08);}
 .stat-l{font-size:.8rem;font-weight:600;letter-spacing:.04em;color:var(--espresso2);margin-top:5px;display:block;}
 
@@ -122,7 +130,7 @@ gap:normal;}
 .chip:hover{background:var(--rose-d);color:white;transform:translateY(-3px) scale(1.05);box-shadow:0 6px 18px rgba(192,120,120,.3);}
 
 /* ═══════════════════════ PARALLAX QUOTE BAND ═══════════════════════ */
-.quote-band{height:420px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.quote-band{height:420px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background-color:var(--espresso2);}
 .qb-bg{position:absolute;inset:-18% 0;background-image:url('https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=1600&q=80');background-size:cover;background-position:center 40%;will-change:transform;filter:brightness(.3) saturate(.6) sepia(.3);}
 .qb-overlay{position:absolute;inset:0;background:linear-gradient(135deg,rgba(61,32,7,.7) 0%,rgba(192,120,120,.3) 60%,rgba(61,32,7,.6) 100%);}
 .qb-content{position:relative;z-index:2;text-align:center;padding:2rem;max-width:700px;}
@@ -146,16 +154,18 @@ gap:normal;}
 .kal-top{padding:1.25rem 2rem;display:flex;align-items:center;justify-content:space-between;background:var(--beige);border-bottom:1px solid var(--border);}
 .kal-m{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;font-style:italic;color:var(--espresso);}
 .kal-nav{display:flex;align-items:center;gap:.75rem;}
-.kal-nb{width:36px;height:36px;border-radius:50%;background:white;border:1px solid var(--border);cursor:pointer;color:var(--espresso2);font-size:1.1rem;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s;}
+.kal-nb{width:36px;height:36px;border-radius:50%;background:white;border:1px solid var(--border);cursor:pointer;color:var(--espresso2);font-size:1.1rem;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s;position:relative;flex-shrink:0;}
+.kal-nb::after,.soc-btn::after{content:'';position:absolute;inset:-5px;}
+.soc-btn::after{inset:-6px -2px;}   /* groter tikvlak (± 44 px) zonder dat de opmaak verschuift */
 .kal-nb:hover{background:var(--rose-d);color:white;border-color:var(--rose-d);}
-.kal-gcal{font-size:.75rem;font-weight:700;letter-spacing:.06em;color:var(--sage);text-decoration:none;transition:color .2s;}
+.kal-gcal{display:inline-flex;align-items:center;padding:13px 0;margin:-13px 0;font-size:.75rem;font-weight:700;letter-spacing:.06em;color:var(--sage);text-decoration:none;transition:color .2s;}
 .kal-gcal:hover{color:var(--espresso);}
 .nav-profiel{display:inline-flex;align-items:center;gap:.5rem;text-decoration:none;margin-right:.6rem;}
 .nav-profiel[hidden]{display:none;}
 .nav-profiel .av{width:38px;height:38px;border-radius:50%;background:var(--rose);color:var(--espresso);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;box-shadow:0 2px 10px rgba(61,32,7,.15);}
 .nav-profiel .nm{font-weight:700;font-size:.85rem;color:#FDF8EE;}
 nav.solid .nav-profiel .nm{color:var(--espresso);}
-@media(max-width:1060px){.nav-profiel{margin-left:auto;}.nav-profiel .nm{display:none;}}
+@media(max-width:1060px){.nav-profiel{margin-left:auto;}.nav-profiel .nm{display:none;}.nav-profiel:not([hidden])~.hamburger{margin-left:0;}}   /* profiel en menuknop samen rechts */
 .kal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));}
 .kal-m small{font-family:'Nunito',sans-serif;font-style:normal;font-size:.85rem;font-weight:700;color:var(--espresso2);margin-left:.4rem;}
 .kal-nb:disabled{opacity:.35;cursor:default;}
@@ -167,6 +177,7 @@ nav.solid .nav-profiel .nm{color:var(--espresso);}
 .wk-vandaag{display:inline-block;background:var(--rose-d);color:#fff;border-radius:50px;padding:0 .5rem;font-size:.66rem;font-weight:800;}
 .wk-geen{text-align:center;font-size:.78rem;color:var(--muted);font-style:italic;margin-top:1rem;}
 .wk-les{display:block;text-decoration:none;color:var(--espresso);background:#fff;border:1px solid var(--border);border-left:4px solid var(--sage);border-radius:12px;padding:.55rem .6rem;margin-bottom:.5rem;transition:transform .2s,box-shadow .2s;}
+.wk-les.massage{border-left-color:#B05D59;}
 a.wk-les:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(61,32,7,.14);}
 .wk-les-top{display:flex;flex-direction:column;}
 .wk-uur{font-size:1.05rem;font-weight:800;}
@@ -201,7 +212,7 @@ a.wk-les:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(61,32,7,.1
 .kl{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:var(--espresso2);}
 .kp{width:10px;height:10px;border-radius:3px;}
 .kl-binnenkort{opacity:.55;font-style:italic;}
-.kp.yoga{background:rgba(90,122,74,.4);}.kp.kine{background:rgba(184,134,42,.4);}.kp.groep{background:rgba(192,120,120,.4);}
+.kp.yoga{background:rgba(90,122,74,.4);}.kp.massage{background:rgba(176,93,89,.4);}.kp.kine{background:rgba(184,134,42,.4);}.kp.groep{background:rgba(192,120,120,.4);}
 
 /* ═══════════════════════ LESSEN ═══════════════════════ */
 #lessen{background:var(--vanilla);}
@@ -330,7 +341,7 @@ a.wk-les:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(61,32,7,.1
 @media(prefers-reduced-motion:reduce){.lu-xp i{transition:none;}}
 
 /* ═══════════════════════ NATURE BAND ═══════════════════════ */
-.nature-band{height:360px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.nature-band{height:360px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background-color:var(--espresso2);}
 .nb-bg{position:absolute;inset:-18% 0;background-image:url('https://images.unsplash.com/photo-1490818387583-1baba5e638af?w=1600&q=80');background-size:cover;background-position:center 30%;will-change:transform;filter:brightness(.32) saturate(.65) sepia(.25);}
 .nb-overlay{position:absolute;inset:0;background:linear-gradient(135deg,rgba(61,32,7,.6) 0%,rgba(90,122,74,.25) 50%,rgba(61,32,7,.55) 100%);}
 .nb-content{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:1px;max-width:900px;width:100%;padding:0 2rem;}
@@ -351,8 +362,10 @@ a.wk-les:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(61,32,7,.1
 .ev-progress{flex:1;height:3px;border-radius:3px;background:rgba(61,32,7,.1);overflow:hidden;position:relative;}
 .ev-progress-fill{position:absolute;top:0;height:100%;width:25%;border-radius:3px;background:linear-gradient(90deg,var(--rose-d),var(--gold-l));}
 /* Lopende band: kaarten schuiven traag van rechts naar links, in een eindeloze lus (JS onderaan) */
-.ev-track{--pad:max(2rem,calc((100vw - 1100px)/2));overflow:hidden;padding:2.5rem var(--pad) 4.5rem;margin:-1.5rem -2rem -2.5rem;cursor:grab;position:relative;z-index:1;outline:none;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+.ev-track{--pad:max(2rem,calc((100vw - 1100px)/2));overflow:hidden;padding:2.5rem var(--pad) 4.5rem;margin:-1.5rem -2rem -2.5rem;cursor:grab;position:relative;z-index:1;touch-action:pan-y;user-select:none;-webkit-user-select:none;
   -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%);}
+.ev-track:focus{outline:none;}
+.ev-track:focus-visible{outline:3px solid var(--rose-d);outline-offset:-4px;}
 .ev-rail{display:flex;gap:1.5rem;width:max-content;will-change:transform;}
 .ev-track.dragging{cursor:grabbing;}
 .ev-track.dragging .ev-card{pointer-events:none;}
@@ -362,7 +375,7 @@ a.wk-les:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(61,32,7,.1
 .ev-card:hover .ev-bg{scale:1.08;filter:saturate(1.08);}
 .ev-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(61,32,7,.35) 0%,rgba(61,32,7,0) 30%,rgba(61,32,7,.25) 50%,rgba(61,32,7,.9) 100%);}
 .ev-top{position:absolute;top:1.4rem;left:1.5rem;right:1.4rem;display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;}
-.ev-num{font-family:'Playfair Display',serif;font-size:3.4rem;font-weight:700;line-height:.9;color:transparent;-webkit-text-stroke:1.5px rgba(253,248,238,.75);}
+.ev-num{font-family:'Playfair Display',serif;font-variant-numeric:lining-nums;font-size:3.4rem;font-weight:700;line-height:.9;color:transparent;-webkit-text-stroke:1.5px rgba(253,248,238,.75);}
 .ev-chip{font-size:.66rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--espresso);background:rgba(253,248,238,.9);backdrop-filter:blur(6px);border-radius:50px;padding:.38rem .85rem;white-space:nowrap;}
 .ev-body{position:absolute;left:0;right:0;bottom:0;padding:1.75rem 1.6rem 1.9rem;}
 .ev-icon{font-size:1.8rem;margin-bottom:.5rem;}
@@ -406,16 +419,16 @@ a.wk-les:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(61,32,7,.1
 .con-val{font-size:1rem;font-weight:500;color:var(--espresso2);line-height:1.55;}
 .con-val a{color:var(--espresso2);text-decoration:none;transition:color .2s;}
 .con-val a:hover{color:var(--rose-d);}
-.con-gcal{display:inline-flex;align-items:center;gap:4px;font-size:.74rem;font-weight:700;color:var(--sage);text-decoration:none;margin-top:4px;transition:color .2s;}
+.con-gcal{display:inline-flex;align-items:center;gap:4px;font-size:.74rem;font-weight:700;color:var(--sage);text-decoration:none;padding:14px 0;margin:-10px 0 -14px;transition:color .2s;}
 .con-gcal:hover{color:var(--espresso);}
 .soc-row{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.5rem;}
-.soc-btn{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;font-weight:700;letter-spacing:.06em;color:var(--espresso2);text-decoration:none;padding:.45rem .9rem;border-radius:50px;border:1.5px solid var(--border);background:var(--vanilla);transition:all .25s;}
+.soc-btn{display:inline-flex;align-items:center;gap:5px;font-size:.76rem;font-weight:700;letter-spacing:.06em;color:var(--espresso2);text-decoration:none;padding:.45rem .9rem;border-radius:50px;border:1.5px solid var(--border);background:var(--vanilla);transition:all .25s;position:relative;}
 .soc-btn:hover{border-color:var(--rose-d);color:var(--rose-d);background:var(--rose-pale);transform:translateY(-2px);}
 .soc-btn svg{width:13px;height:13px;}
 .con-form{background:var(--vanilla);border-radius:24px;border:1px solid var(--border);padding:2.25rem;box-shadow:0 8px 36px var(--shadow);}
 .form-ttl{font-family:'Playfair Display',serif;font-size:1.4rem;font-weight:700;font-style:italic;color:var(--espresso);margin-bottom:1.5rem;}
 .fg label{display:block;font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--sage);margin-bottom:5px;}
-.fg input,.fg textarea,.fg select{width:100%;padding:.78rem 1rem;border:1.5px solid var(--border);border-radius:14px;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:400;color:var(--espresso);background:var(--cream);outline:none;transition:border-color .2s,box-shadow .2s,transform .2s;}
+.fg input,.fg textarea,.fg select{width:100%;padding:.78rem 1rem;border:1.5px solid var(--border);border-radius:14px;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:400;color:var(--espresso);background:var(--cream);transition:border-color .2s,box-shadow .2s,transform .2s;}   /* focusrand: zie assets/site.css */
 .fg textarea{resize:vertical;min-height:110px;}
 .form-btn{width:100%;padding:.92rem;background:var(--rose-d);color:white;border:none;border-radius:50px;font-family:'Nunito',sans-serif;font-size:.92rem;font-weight:700;letter-spacing:.04em;cursor:pointer;transition:background .2s,transform .2s,box-shadow .2s;box-shadow:0 4px 18px rgba(192,120,120,.28);}
 .form-btn:hover{background:var(--espresso2);transform:translateY(-3px);box-shadow:0 10px 30px rgba(61,32,7,.22);}
@@ -423,7 +436,7 @@ a.wk-les:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(61,32,7,.1
 .map-wrap{margin-top:2rem;border-radius:20px;overflow:hidden;border:1px solid var(--border);box-shadow:0 8px 28px var(--shadow);}
 .map-wrap iframe{display:block;}
 .map-lks{display:flex;gap:1.5rem;margin-top:.8rem;flex-wrap:wrap;}
-.map-lk{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700;color:var(--rose-d);text-decoration:none;transition:color .2s;}
+.map-lk{display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:700;color:var(--rose-d);text-decoration:none;padding:13px 0;margin:-13px 0;transition:color .2s;}
 .map-lk:hover{color:var(--espresso);}
 
 /* ═══════════════════════ FOOTER ═══════════════════════ */
@@ -476,6 +489,14 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
   .stats-card{grid-template-columns:1fr 1fr;}
   .ev-track{--pad:1.25rem;margin-left:-1.25rem;margin-right:-1.25rem;}
 }
+/* "Minder beweging": niets dat eindeloos beweegt, de openingstekst staat er meteen (parallax en teller: zie het script onderaan) */
+@media(prefers-reduced-motion:reduce){
+  .hero-badge,.hero-word,.hero-subtitle,.hero-loc,.hero-ctas{opacity:1;transform:none;animation:none;}
+  .hero-scroll-hint{opacity:1;animation:none;}
+  .scroll-line,.ig-avatar,.ig-avatar span,.ig-follow{animation:none;}
+  .boek-cta::after{display:none;}
+  .qb-word{opacity:1;transform:none;transition:none;}
+}
 </style>
 <meta name="theme-color" content="#FDF8EE">
 <script src="assets/splash.js"></script>
@@ -520,21 +541,23 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
   </ul>
   <a href="account.html" class="nav-profiel" id="navProfiel" title="Mijn account" hidden></a>
   <a href="yoga.html" class="nav-pill">🧘 Yoga reserveren</a>
-  <button class="hamburger" id="hbg" onclick="toggleMenu()"><span></span><span></span><span></span></button>
+  <button class="hamburger" id="hbg" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mobMenu" onclick="toggleMenu()"><span></span><span></span><span></span></button>
 </nav>
+<div class="mob-scrim" id="mobScrim" onclick="cm()"></div>
+<!-- Zelfde namen en volgorde als het menu van de andere pagina's (assets/site.js) -->
 <div class="mob-menu" id="mobMenu">
+  <a href="account.html" onclick="cm()" id="mobProfiel" hidden>👤 Mijn account</a>
   <a href="#about"       onclick="cm()">Over ons</a>
   <a href="#kalender"    onclick="cm()">Rooster</a>
   <a href="#lessen"      onclick="cm()">Lessen</a>
-  <a href="massage.html" onclick="cm()">💆 Massage</a>
   <a href="#evenementen" onclick="cm()">Evenementen</a>
-  <a href="#cadeaubon"   onclick="cm()">🎁 Cadeaubon</a>
-  <a href="#levelup"     onclick="cm()">💪 Personal training</a>
-  <a href="#huren"       onclick="cm()">Café huren</a>
   <a href="fotos.html"   onclick="cm()">Foto's</a>
   <a href="#contact"     onclick="cm()">Contact</a>
-  <a href="account.html" onclick="cm()" id="mobProfiel" hidden>👤 Mijn account</a>
-  <a href="yoga.html"   onclick="cm()" class="mob-pill-m">🧘 Yoga reserveren</a>
+  <a href="massage.html" onclick="cm()">Massage reserveren</a>
+  <a href="#huren"       onclick="cm()">Café huren</a>
+  <a href="#cadeaubon"   onclick="cm()">Cadeaubon</a>
+  <a href="#levelup"     onclick="cm()">Sporten bij LEVEL-UP</a>
+  <a href="yoga.html"    onclick="cm()" class="mob-pill-m">🧘 Yoga reserveren</a>
 </div>
 
 <!-- HERO -->
@@ -672,7 +695,7 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
             <div class="les-bul"><div class="bul-dot"></div>Alle niveaus welkom: Gwen past de oefeningen aan</div>
             <div class="les-bul"><div class="bul-dot"></div>Elke les eindigt met een lange ontspanning</div>
             <div class="les-bul"><div class="bul-dot"></div>Gwen Deryck (RYT-500)</div>
-            <div class="les-bul"><div class="bul-dot"></div>Max. <span data-bron="max-yoga">25</span> personen</div>
+            <div class="les-bul"><div class="bul-dot"></div><span>Max. <span data-bron="max-yoga">25</span> personen</span></div>
             <div class="les-bul"><div class="bul-dot"></div><span data-bron="prijs-yoga">Met een beurtenkaart, te koop bij Gwen</span></div>
           </div>
           <div class="les-btns">
@@ -727,7 +750,7 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
           <p class="les-desc">Samen zweten, lachen en sterker worden. Pieter begeleidt je in een kleine groep, met oefeningen op jouw niveau.</p>
           <div class="les-buls">
             <div class="les-bul"><div class="bul-dot"></div>Kracht · conditie · mobiliteit</div>
-            <div class="les-bul"><div class="bul-dot"></div>Max. <span data-bron="max-groep">12</span> personen</div>
+            <div class="les-bul"><div class="bul-dot"></div><span>Max. <span data-bron="max-groep">12</span> personen</span></div>
             <div class="les-bul"><div class="bul-dot"></div>Voor elk niveau</div>
             <div class="les-bul"><div class="bul-dot"></div>Begeleid door Pieter en de coaches van LEVEL-UP</div>
           </div>
@@ -966,21 +989,21 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
     <div class="con-grid">
       <div>
         <div class="con-item sr d1"><div class="con-icon">📍</div><div><div class="con-lbl">Adres</div><div class="con-val">Hoogstraat 40, 9308 Aalst</div></div></div>
-        <div class="con-item sr d2"><div class="con-icon">🕐</div><div><div class="con-lbl">Openingsuren</div><div class="con-val" id="openingsuren">Ma–Vr: 07:00 – 22:00<br>Za–Zo: 09:00 – 18:00</div><a href="rooster.ics" data-agenda="google" target="_blank" rel="noopener" class="con-gcal">↗ Lessenrooster in je Google Calendar</a></div></div>
+        <div class="con-item sr d2"><div class="con-icon">🕐</div><div><div class="con-lbl">Openingsuren</div><div class="con-val" id="openingsuren">Ma–Zo: 07:00 – 22:00</div><a href="rooster.ics" data-agenda="google" target="_blank" rel="noopener" class="con-gcal">↗ Lessenrooster in je Google Calendar</a></div></div>
         <div class="con-item sr d3"><div class="con-icon">📞</div><div><div class="con-lbl">Telefoon</div><div class="con-val"><a href="tel:+32471955489">+32 471 95 54 89</a></div></div></div>
         <div class="con-item sr d4"><div class="con-icon">✉️</div><div><div class="con-lbl">E-mail</div><div class="con-val"><a href="mailto:hallo@lavieenrose.be">hallo@lavieenrose.be</a></div></div></div>
         <div class="sr d4" style="font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--rose-d);margin-bottom:.7rem;">Volg ons</div>
         <div class="soc-row sr d5">
-          <a href="https://instagram.com/lavieenrose.aalst" target="_blank" class="soc-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Instagram</a>
-          <a href="https://facebook.com/lavieenrose.aalst" target="_blank" class="soc-btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>Facebook</a>
-          <a href="https://wa.me/32471955489" target="_blank" class="soc-btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.1-.471-.149-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.372-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12 12 0 00-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347M12.05 21.785h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.999-3.648-.236-.374a9.86 9.86 0 01-1.51-5.26c.002-5.45 4.437-9.884 9.889-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.438 9.884-9.886 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>WhatsApp</a>
+          <a href="https://instagram.com/lavieenrose.aalst" target="_blank" rel="noopener" class="soc-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>Instagram</a>
+          <a href="https://facebook.com/lavieenrose.aalst" target="_blank" rel="noopener" class="soc-btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/></svg>Facebook</a>
+          <a href="https://wa.me/32471955489" target="_blank" rel="noopener" class="soc-btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.1-.471-.149-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.372-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12 12 0 00-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347M12.05 21.785h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.999-3.648-.236-.374a9.86 9.86 0 01-1.51-5.26c.002-5.45 4.437-9.884 9.889-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.438 9.884-9.886 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>WhatsApp</a>
         </div>
         <div class="map-wrap sr d5" style="margin-top:2rem;">
           <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2508.1!2d4.0386!3d50.9413!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x47c3762e6b8b1a1f%3A0x1!2sHoogstraat%2040%2C%209308%20Aalst!5e0!3m2!1snl!2sbe!4v1700000000000" width="100%" height="240" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="La Vie en Rose locatie"></iframe>
         </div>
         <div class="map-lks sr d5">
-          <a href="https://maps.google.com/?q=Hoogstraat+40,+9308+Aalst" target="_blank" class="map-lk">↗ Open in Google Maps</a>
-          <a href="https://maps.google.com/?q=Hoogstraat+40,+9308+Aalst&dirflg=d" target="_blank" class="map-lk">🧭 Routebeschrijving</a>
+          <a href="https://maps.google.com/?q=Hoogstraat+40,+9308+Aalst" target="_blank" rel="noopener" class="map-lk">↗ Open in Google Maps</a>
+          <a href="https://maps.google.com/?q=Hoogstraat+40,+9308+Aalst&amp;dirflg=d" target="_blank" rel="noopener" class="map-lk">🧭 Routebeschrijving</a>
         </div>
       </div>
       <div class="con-form sr right">
@@ -1009,7 +1032,7 @@ footer{background:var(--espresso);padding:4.5rem 2rem 3rem;position:relative;ove
     <div class="foot-copy">© <span id="footJaar">2026</span> La Vie en Rose · Hoogstraat 40, 9308 Aalst · Gemaakt met ❤️</div>
   </div>
 </footer>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <a href="yoga.html" class="yoga-balk" id="yogaBalk">🧘 Yoga reserveren</a>
 
 <script src="assets/boeken.js"></script>
@@ -1041,6 +1064,9 @@ function vulCijfers(){
 }
 vulCijfers();
 
+// "Minder beweging" (instelling van het toestel): geen blaadjes, geen golf, geen parallax, geen teller die oploopt
+var STIL=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
 /* ══ CUSTOM CURSOR ══ */
 var cur=document.getElementById('cursor'), ring=document.getElementById('cursorRing');
 var mx=0,my=0,rx=0,ry=0;
@@ -1067,6 +1093,7 @@ window.addEventListener('scroll',function(){
 
 /* ══ CANVAS PETALS ══ */
 (function(){
+  if(STIL)return;
   var c=document.getElementById('petalCanvas');
   var ctx=c.getContext('2d');
   function resize(){c.width=window.innerWidth;c.height=window.innerHeight;}
@@ -1114,7 +1141,7 @@ window.addEventListener('scroll',function(){
 /* ══ MORPHING WAVE ══ */
 (function(){
   var path=document.getElementById('wavePath');
-  if(!path)return;
+  if(!path||STIL)return;
   var t=0;
   function animWave(){
     t+=.012;
@@ -1130,8 +1157,19 @@ window.addEventListener('scroll',function(){
 })();
 
 /* ══ NAV ══ */
-function toggleMenu(){document.getElementById('hbg').classList.toggle('open');document.getElementById('mobMenu').classList.toggle('open');}
-function cm(){document.getElementById('hbg').classList.remove('open');document.getElementById('mobMenu').classList.remove('open');}
+// Menu (gsm): sluit ook met Escape of een tik ernaast (de waas #mobScrim); de pagina eronder scrolt niet mee zolang het open is
+function zetMenu(open){
+  var h=document.getElementById('hbg');
+  h.classList.toggle('open',open);document.getElementById('mobMenu').classList.toggle('open',open);
+  h.setAttribute('aria-expanded',open?'true':'false');
+  document.documentElement.classList.toggle('lvr-menu-open',open);
+}
+function toggleMenu(){zetMenu(!document.getElementById('mobMenu').classList.contains('open'));}
+function cm(){zetMenu(false);}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&document.getElementById('mobMenu').classList.contains('open')){cm();document.getElementById('hbg').focus();}
+});
+window.addEventListener('pageshow',function(e){if(e.persisted)cm();});
 window.addEventListener('scroll',function(){
   document.getElementById('nav').classList.toggle('solid',window.scrollY>60);
 },{passive:true});
@@ -1145,6 +1183,7 @@ var nbBg=document.getElementById('nbBg');
 function getTop(el){var r=0;while(el){r+=el.offsetTop;el=el.offsetParent;}return r;}
 
 function onScroll(){
+  if(STIL)return;
   var sy=window.scrollY;
   if(heroBg)  heroBg.style.transform ='translateY('+(sy*.38)+'px)';
   if(heroMid) heroMid.style.transform='translateY('+(sy*.18)+'px)';
@@ -1176,7 +1215,7 @@ if(tiltEl){
     entries.forEach(function(e){
       if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}
     });
-  },{threshold:.1,rootMargin:'0px 0px -48px 0px'});
+  },{threshold:0,rootMargin:'0px 0px -48px 0px'});   // drempel 0: een heel hoog blok (het weekrooster op een kleine gsm) verschijnt ook
   els.forEach(function(el){io.observe(el);});
 })();
 
@@ -1198,6 +1237,7 @@ if(tiltEl){
 /* ══ COUNTER ANIMATION ══ */
 function animCount(el){
   var suffix=el.getAttribute('data-suffix')||'';
+  if(STIL){el.textContent=(parseInt(el.getAttribute('data-target'))||0)+suffix;el.setAttribute('data-geteld','');return;}
   var dur=1800, start=null, startVal=0;
   function step(ts){
     if(!start)start=ts;
@@ -1231,7 +1271,9 @@ if(window.klaar)klaar(function(u){
 
 /* ══ WEEKROOSTER ══ Het rooster komt uit de database (Beheer → Rooster); assets/boeken.js heeft een reserve.
    Per les zie je hoeveel mensen al geboekt hebben; tikken opent de eenvoudige yogapagina. */
-var weekStart=mondayOf(new Date()),MAX_WEKEN=6,BEZ=null;
+// Belgische tijd (ook op een toestel in een andere tijdzone) en dezelfde boekingsperiode als de server
+var weekStart=mondayOf(nuBe()),MAX_WEKEN=REGELS.wekenVooruit,BEZ=null;
+var KAL_MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
 var rooster={};
 function bouwRooster(){
   rooster={};
@@ -1243,8 +1285,8 @@ function bouwRooster(){
 }
 bouwRooster();
 function renderKal(){
-  var eind=addDays(weekStart,6),nu=Date.now(),vandaag=isoDate(new Date());
-  var n=Math.round((weekStart-mondayOf(new Date()))/(7*864e5));
+  var eind=addDays(weekStart,6),nu=Date.now(),vandaag=isoDate(vandaagBe());
+  var n=Math.round((weekStart-mondayOf(nuBe()))/(7*864e5));
   document.getElementById('kalTitle').innerHTML=(n===0?'Deze week':n===1?'Volgende week':'Over '+n+' weken')+
     ' <small>'+weekStart.getDate()+' '+(weekStart.getMonth()!==eind.getMonth()?MAANDEN[weekStart.getMonth()]+' ':'')+'– '+eind.getDate()+' '+MAANDEN[eind.getMonth()]+'</small>';
   document.getElementById('wkVorige').disabled=n<=0;
@@ -1252,24 +1294,26 @@ function renderKal(){
   var html='';
   for(var i=0;i<7;i++){
     var dag=addDays(weekStart,i),lessen=rooster[dag.getDay()]||[],isT=isoDate(dag)===vandaag;
-    html+='<div class="wk-dag'+(isT?' vandaag':'')+(lessen.length?'':' leeg')+'"><div class="wk-kop"><b>'+DAGEN[dag.getDay()]+'</b> '+dag.getDate()+' '+MAANDEN[dag.getMonth()].slice(0,3)+(isT?' <span class="wk-vandaag">vandaag</span>':'')+'</div><div class="wk-lijst">';
+    html+='<div class="wk-dag'+(isT?' vandaag':'')+(lessen.length?'':' leeg')+'"><div class="wk-kop"><b>'+DAGEN[dag.getDay()]+'</b> '+dag.getDate()+' '+KAL_MND[dag.getMonth()]+(isT?' <span class="wk-vandaag">vandaag</span>':'')+'</div><div class="wk-lijst">';
     if(!lessen.length)html+='<div class="wk-geen">Geen les</div>';
     lessen.forEach(function(e){
-      var les=LESSEN[e.t],p=e.tijd.split(':'),start=new Date(dag.getFullYear(),dag.getMonth(),dag.getDate(),+p[0],+p[1]);
+      var les=LESSEN[e.t],p=e.tijd.split(':'),start=beTijd(dag.getFullYear(),dag.getMonth(),dag.getDate(),+p[0],+p[1]);
       // het café is dan verhuurd voor een evenement: geen les
       if(verhuurdOp(start.getTime(),start.getTime()+les.duur*60000)){
         html+='<div class="wk-les voorbij"><div class="wk-les-top"><span class="wk-uur">'+e.tijd+'</span><span class="wk-naam">🎉 Geen les</span></div><div class="wk-status">Café verhuurd voor een evenement</div></div>';
         return;
       }
-      var t=start.getTime(),voorbij=t-nu<REGELS.boekenTotMinVooraf*60000,aantal=BEZ?(BEZ[e.t+'|'+t]||0):null,max=les.max;
+      var t=start.getTime(),begonnen=t<=nu,voorbij=t-nu<REGELS.boekenTotMinVooraf*60000,enkel=les.max===1,aantal=BEZ?(BEZ[e.t+'|'+t]||0):null,max=les.max;
       var vol=aantal!==null&&aantal>=max,pct=aantal===null?0:Math.min(100,Math.round(aantal/max*100));
-      var status=voorbij?'Voorbij':aantal===null?'…':vol?'Volzet':max-aantal<=3?'Nog '+(max-aantal)+' plaats'+(max-aantal>1?'en':'')+'!':'Nog '+(max-aantal)+' vrij';
+      // begonnen = voorbij; nog niet begonnen maar te laat om online te boeken = boeken gesloten.
+      // één plaats (massage): gewoon vrij of geboekt, zonder teller
+      var status=begonnen?'Voorbij':voorbij?'Boeken gesloten':aantal===null?'…':vol?(enkel?'Geboekt':'Volzet'):enkel?'Vrij':max-aantal<=3?'Nog '+(max-aantal)+' plaats'+(max-aantal>1?'en':'')+'!':'Nog '+(max-aantal)+' vrij';
       var inhoud='<div class="wk-les-top"><span class="wk-uur">'+e.tijd+'</span><span class="wk-naam">'+les.icon+' '+esc(lesNaam(e.t,e.stijl))+'</span></div>'+(e.stijl?'<div class="wk-uitleg">'+esc(stijlUitleg(e.t,e.stijl))+'</div>':'')+
         '<div class="wk-wie">met '+esc(String(e.wie).split(' ')[0])+'</div>'+
-        '<div class="wk-aantal"><b>'+(aantal===null?'–':aantal)+'</b> / '+max+' geboekt</div>'+
-        '<div class="wk-balk"><i style="width:'+pct+'%"></i></div>'+
+        (enkel?'':'<div class="wk-aantal"><b>'+(aantal===null?'–':aantal)+'</b> / '+max+' geboekt</div>'+
+        '<div class="wk-balk"><i style="width:'+pct+'%"></i></div>')+
         '<div class="wk-status">'+status+'</div>';
-      var cls='wk-les '+e.t+(vol?' vol':'')+(voorbij?' voorbij':'')+(!vol&&!voorbij&&aantal!==null&&max-aantal<=3?' bijna':'');
+      var cls='wk-les '+e.t+(vol?' vol':'')+(voorbij?' voorbij':'')+(!enkel&&!vol&&!voorbij&&aantal!==null&&max-aantal<=3?' bijna':'');
       html+=(voorbij||vol)?'<div class="'+cls+'">'+inhoud+'</div>'
         :'<a class="'+cls+'" href="'+(e.t==='massage'?'massage.html':'yoga.html')+'?les='+encodeURIComponent(slotId(dag,e.tijd,e.t))+'" title="Reserveer deze les">'+inhoud+'<span class="wk-knop">Reserveer →</span></a>';
     });

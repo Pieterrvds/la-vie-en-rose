@@ -180,6 +180,7 @@ var REGELS={
   boekenTotMinVooraf:60,     // boeken kan tot zoveel minuten voor de start
   annulerenTotUurVooraf:24,  // zelf annuleren kan tot zoveel uur voor de start; daarna via WhatsApp
   maxUrenPerWeek:10,         // maximaal aantal uren per persoon per week (ma–zo)
+  wekenVooruit:6,            // boeken kan zoveel weken vooruit, de lopende week meegeteld (tot en met de zondag)
   zaalDuren:[60,90,120],     // keuze bij zaalhuur: 1 uur, 1,5 uur of 2 uur
   whatsapp:'32471955489'     // nummer voor annuleren na de termijn
 };
@@ -232,6 +233,41 @@ var CACHE={bezet:[],mijn:[],verhuur:[]};
 
 /* ── DATUM & SLOTS ── */
 function pad(n){return(n<10?'0':'')+n;}
+/* BELGISCHE TIJD ── Alle uren op de site zijn uren in Aalst, ook als de klok van het toestel anders staat
+   (iemand op reis, of een gsm met een verkeerde tijdzone). Afspraak in de code:
+   • een "klokdatum" is een Date waarvan jaar/maand/dag/uur/minuut de Belgische kloktijd zijn (voor kalenders
+     en om te tonen: d.getDate(), d.getHours() …);
+   • een "tijdstip" is het echte moment (slot.start, wat naar de database gaat, vergelijken met Date.now()).
+   beTijd maakt van Belgische kloktijd een tijdstip; beKlok doet het omgekeerde. */
+var _BE=null,_BE_ZELFDE=false;
+try{
+  _BE=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Brussels',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  _BE_ZELFDE=new Intl.DateTimeFormat().resolvedOptions().timeZone==='Europe/Brussels';   // toestel staat al op Belgische tijd
+}catch(e){_BE=null;}
+function beDelen(ms){
+  var o={};
+  if(_BE&&!_BE_ZELFDE){
+    _BE.formatToParts(new Date(ms)).forEach(function(p){if(p.type!=='literal')o[p.type]=+p.value;});
+    o.hour=o.hour%24;
+    return o;
+  }
+  var d=new Date(ms);
+  return {year:d.getFullYear(),month:d.getMonth()+1,day:d.getDate(),hour:d.getHours(),minute:d.getMinutes()};
+}
+// Belgische kloktijd → tijdstip (m: 0 = januari; min mag groter zijn dan 59, bv. een aantal minuten sinds middernacht)
+function beTijd(j,m,d,u,min){
+  if(!_BE||_BE_ZELFDE)return new Date(j,m,d,u||0,min||0);
+  var gok=Date.UTC(j,m,d,u||0,min||0),p=beDelen(gok),v=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-gok;
+  p=beDelen(gok-v);var v2=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-(gok-v);
+  return new Date(gok-v2);
+}
+// Tijdstip → klokdatum (Belgische kloktijd in de velden van de Date)
+function beKlok(ms){var p=beDelen(+new Date(ms));return new Date(p.year,p.month-1,p.day,p.hour,p.minute);}
+// Klokdatum → tijdstip
+function beVan(d){return beTijd(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes());}
+// Nu en vandaag (00:00) als klokdatum
+function nuBe(){return beKlok(Date.now());}
+function vandaagBe(){var n=nuBe();return new Date(n.getFullYear(),n.getMonth(),n.getDate());}
 function isoDate(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 function mondayOf(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());var dow=x.getDay();x.setDate(x.getDate()-(dow===0?6:dow-1));return x;}
 function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x;}
@@ -260,7 +296,7 @@ function parseSlot(id,losjes){
     if(!losjes&&isGesloten(datum,naarMin(tijd),naarMin(tijd)+les.duur))return null;
   }
   var p=tijd.split(':');
-  var start=new Date(datum.getFullYear(),datum.getMonth(),datum.getDate(),+p[0],+p[1]);
+  var start=beTijd(datum.getFullYear(),datum.getMonth(),datum.getDate(),+p[0],+p[1]);
   return {id:id,datum:datum,tijd:tijd,eind:eindTijd(tijd,les.duur),lesId:lesId,les:les,start:start,trainer:item?lesgeverVan(item):les.trainer,stijl:stijlVan(item)};
 }
 // Is de zaal van uur:00 tot uur+1:00 vrij (geen overlap met een les)?
@@ -275,7 +311,7 @@ function zaalVrij(datum,uur){
 function zaalSlot(datum,uur){return zaalVrij(datum,uur)?parseSlot(slotId(datum,pad(uur)+':00','zaal')):null;}
 // Zaalhuur (van wie dan ook) die [van, tot) (minuten) op die dag overlapt, of null.
 function zaalBoekingOp(datum,van,tot){
-  var dag0=new Date(datum.getFullYear(),datum.getMonth(),datum.getDate()).getTime();
+  var dag0=beTijd(datum.getFullYear(),datum.getMonth(),datum.getDate(),0,0).getTime();
   var r=CACHE.bezet.find(function(b){
     if(b.les!=='zaal')return false;
     var s=(b.start-dag0)/60000,e=(b.eind-dag0)/60000;
@@ -306,7 +342,12 @@ function lessenPerWeek(boekbaar){
 function slotsVoorDag(datum){
   // lessen op een moment dat het café verhuurd is voor een evenement, vallen weg
   return (ROOSTER[datum.getDay()]||[]).map(function(r){return parseSlot(slotId(datum,r[0],r[1]));})
-    .filter(function(s){return s&&!verhuurdOp(s.start.getTime(),s.start.getTime()+s.les.duur*60000);});
+    .filter(function(s){return s&&!verhuurdOp(s.start.getTime(),s.start.getTime()+s.les.duur*60000)&&!activiteitOp(s);});
+}
+// Heeft de beheerder op dit moment iets ingepland in de zaal? Dan gaat de les die dag uitzonderlijk niet door.
+function activiteitOp(s){
+  var van=s.start.getTime(),tot=van+s.les.duur*60000;
+  return CACHE.bezet.some(function(b){return b.les==='zaal'&&b.start<tot&&b.eind>van;});
 }
 // Bezetting van een les of zaaluur volgens de database.
 function bezetting(slot){
@@ -318,7 +359,7 @@ function vrijePlaatsen(slot){return slot.les.max-bezetting(slot);}
 // Bezetting zonder aangemeld te zijn (hoofdpagina): enkel aantallen per les en tijdstip
 function haalBezetting(van,tot){
   return fetch(SUPABASE_URL+'/rest/v1/rpc/bezetting',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({van:van.toISOString(),tot:tot.toISOString()})})
+    body:JSON.stringify({van:beVan(van).toISOString(),tot:beVan(tot).toISOString()})})
     .then(function(r){if(!r.ok)throw r.status;return r.json();})
     .then(function(d){return (d||[]).map(function(b){return {les:b.les,start:new Date(b.start).getTime(),aantal:b.aantal};});});
 }
@@ -331,6 +372,12 @@ function bezettingHtml(aantal,max){
 function isVoorbij(slot){return slot.start.getTime()<Date.now();}
 // Te laat om nog te boeken (minder dan REGELS.boekenTotMinVooraf voor de start)?
 function isTeLaat(slot){return slot.start.getTime()-Date.now()<REGELS.boekenTotMinVooraf*60000;}
+// Tot wanneer kan je boeken? De maandag na de laatste boekbare week (de server gebruikt dezelfde grens).
+function eindeBoekperiode(){return addDays(mondayOf(vandaagBe()),REGELS.wekenVooruit*7);}
+// Staat dit uur (nog) in het weekrooster? Een reservatie kan achterblijven op een uur dat de lesgever verplaatst of geschrapt heeft.
+function inRooster(slot){return slot.lesId==='zaal'||(ROOSTER[slot.datum.getDay()]||[]).some(function(r){return r[0]===slot.tijd&&r[1]===slot.lesId;});}
+// 1-op-1-afspraak (bv. massage): betalen ter plaatse, geen beurtenkaart
+function isAfspraak(lesId){var l=LESSEN[lesId];return !!l&&l.max===1;}
 
 /* ── CAFÉ HUREN VOOR EEN EVENEMENT ──
    Klanten vragen een tijdslot aan via huren.html (vragenlijst); de beheerder bevestigt of weigert
@@ -375,7 +422,7 @@ function verhuurdOp(van,tot){return CACHE.verhuur.some(function(v){return v.star
 // Bevestigde evenementen (enkel begin en einde) zonder aangemeld te zijn
 function haalVerhuur(van,tot){
   return fetch(SUPABASE_URL+'/rest/v1/rpc/verhuur_bezet',{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},
-    body:JSON.stringify({van:van.toISOString(),tot:tot.toISOString()})})
+    body:JSON.stringify({van:beVan(van).toISOString(),tot:beVan(tot).toISOString()})})
     .then(function(r){if(!r.ok)throw r.status;return r.json();})
     .then(function(d){return (d||[]).map(function(v){return {start:new Date(v.start).getTime(),eind:new Date(v.eind).getTime()};});});
 }
@@ -390,6 +437,13 @@ function huidigePagina(){return location.pathname.split('/').pop()+location.sear
 // Stuurt niet-ingelogde bezoekers naar de aanmeldpagina en daarna terug.
 function requireLogin(next){
   var u=currentUser();
+  // geen verbinding: niet naar de aanmeldpagina sturen (je bent niet afgemeld), wel zeggen wat er scheelt
+  if(!u&&window.DB&&DB.offline){
+    var d=document.createElement('div');d.setAttribute('role','alert');
+    d.style.cssText='max-width:520px;margin:120px auto 40px;padding:24px;background:#fff;border-radius:16px;border:1px solid rgba(0,0,0,.1);text-align:center;font-family:inherit;line-height:1.6;';
+    d.innerHTML='<p><b>Er is geen verbinding.</b></p><p>Controleer je internet en probeer opnieuw. Je blijft aangemeld.</p><p><button type="button" onclick="location.reload()" style="padding:12px 22px;border-radius:999px;border:none;background:#2a2320;color:#fff;font:inherit;font-weight:600;cursor:pointer;">Probeer opnieuw</button></p>';
+    (document.querySelector('main')||document.body).appendChild(d);return null;
+  }
   if(!u){location.replace('login.html?next='+encodeURIComponent(next||huidigePagina()));return null;}
   return u;
 }
@@ -403,9 +457,9 @@ function getBookings(){
   return CACHE.mijn.filter(function(b){return !(b.status==='wacht-op-betaling'&&vervaltOm(b)<=nu);});
 }
 // 'YYYY-MM-DDTHH:MM_les' voor een tijdstip (lokale tijd)
-function slotIdVan(ms,les){var d=new Date(ms);return isoDate(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+'_'+les;}
+function slotIdVan(ms,les){var d=beKlok(ms);return isoDate(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+'_'+les;}
 function isBevestigd(b){return b.status==='betaald'||b.status==='bevestigd'||b.status==='intern';}
-function statusLabel(b){return b.beurt?'Met beurt':b.status==='intern'?'Ingepland':b.status==='betaald'?'Betaald':b.status==='bevestigd'?'Bevestigd · betalen aan de bar':'Wacht op betaling';}
+function statusLabel(b){return b.beurt?'Met beurt':b.status==='intern'?'Ingepland':b.status==='betaald'?'Betaald':b.status==='bevestigd'?(isAfspraak(String(b.slotId||'').split('_').pop())?'Bevestigd · betalen ter plaatse':'Bevestigd · betalen aan de bar'):'Wacht op betaling';}
 function boekingDuur(b,slot){return b.duur||(slot||parseSlot(b.slotId,true)).les.duur;}
 function boekingEind(b,slot){slot=slot||parseSlot(b.slotId,true);return eindTijd(slot.tijd,boekingDuur(b,slot));}
 // Geboekte uren van een persoon in de week (ma–zo) van een datum.
@@ -423,7 +477,7 @@ function magZelfAnnuleren(b,slot){
 }
 function waAnnuleerLink(b,slot){
   slot=slot||parseSlot(b.slotId,true);
-  var t='Hallo! Ik wil graag mijn reservatie annuleren: '+slotNaam(slot)+' op '+fmtDatum(slot.datum)+' om '+slot.tijd+'.';
+  var t='Hallo! Ik wil graag mijn reservatie annuleren: '+slotNaam(slot)+' op '+fmtDatum(slot.datum).toLowerCase()+' om '+slot.tijd+'.';
   return 'https://wa.me/'+(slot.les.whatsapp||REGELS.whatsapp)+'?text='+encodeURIComponent(t);
 }
 function fmtUren(u){return (Math.round(u*100)/100).toString().replace('.',',')+' uur';}
@@ -442,8 +496,13 @@ function reservatieRij(b,annuleerFn){
     else if(magZelfAnnuleren(b,s))actie='<button class="res-annuleer" onclick="'+annuleerFn+'(\''+b.id+'\')">'+(b.status==='intern'?'Verwijderen':'Annuleren')+'</button>';
     else actie='<a href="'+waAnnuleerLink(b,s)+'" target="_blank" rel="noopener" title="Minder dan '+REGELS.annulerenTotUurVooraf+' uur op voorhand">Annuleren via WhatsApp ↗</a>';
   }
-  return '<div class="res-rij"><div class="res-info"><b>'+s.les.icon+' '+esc(slotNaam(s))+'</b> · '+fmtDatum(s.datum)+' · '+s.tijd+' – '+boekingEind(b,s)+
-    (b.voorWie?' · voor '+esc(b.voorWie):'')+(b.bedrag&&b.status!=='intern'?' · '+fmtEuro(b.bedrag):'')+'</div>'+
+  // massage: de gekozen soort staat vooraan in de opmerking ('Ontspanningsmassage — …')
+  var soort=isAfspraak(s.lesId)?String(b.opmerking||'').split(' — ')[0]:'';
+  // het uur staat niet meer in het rooster (verplaatst of geschrapt door de lesgever)
+  var wees=b.status!=='intern'&&!isVoorbij(s)&&!inRooster(s);
+  return '<div class="res-rij"><div class="res-info"><b>'+s.les.icon+' '+esc(soort||slotNaam(s))+'</b> · '+fmtDatum(s.datum)+' · '+s.tijd+' – '+boekingEind(b,s)+
+    (b.voorWie?' · voor '+esc(b.voorWie):'')+(b.bedrag&&b.status!=='intern'?' · '+fmtEuro(b.bedrag):'')+
+    (wees?'<br><span style="color:#b45309;font-weight:600;">⚠️ Dit uur staat niet meer in het rooster. Kies een nieuw moment of annuleer.</span>':'')+'</div>'+
     '<div class="res-acties"><span class="status '+(ok?'betaald':'wacht')+'">'+statusLabel(b)+'</span>'+actie+'</div></div>';
 }
 
@@ -457,28 +516,32 @@ function configVoorDatabase(rooster){
       if(l.stijlen)x.stijlen=l.stijlen.map(function(s){return s.naam;});return x;}),
     rooster:rooster||ROOSTER,openingsuren:OPENINGSUREN,gesloten:GESLOTEN,
     regels:{betaaltermijnMin:REGELS.betaaltermijnMin,boekenTotMinVooraf:REGELS.boekenTotMinVooraf,
-      annulerenTotUurVooraf:REGELS.annulerenTotUurVooraf,maxUrenPerWeek:REGELS.maxUrenPerWeek,zaalDuren:REGELS.zaalDuren},
+      annulerenTotUurVooraf:REGELS.annulerenTotUurVooraf,maxUrenPerWeek:REGELS.maxUrenPerWeek,wekenVooruit:REGELS.wekenVooruit,zaalDuren:REGELS.zaalDuren},
     zaal:ZAAL.binnenkort?{prijs:ZAAL.prijs,binnenkort:true}:{prijs:ZAAL.prijs},
     beurtenkaart:{lessen:BEURTENKAART.lessen.slice(),kaarten:BEURTENKAART.kaarten.map(function(k){return {beurten:k.beurten,prijs:k.prijs};})},
     types:TYPES.reduce(function(r,t){r[t.id]={pro:!!t.pro,zaal:!!t.zaal,lessen:t.lessen||[]};return r;},{}),
     verhuur:{prijzen:{cafeUur:VERHUUR.prijzen.cafeUur,zaalUur:VERHUUR.prijzen.zaalUur},minUren:VERHUUR.minUren,minDagenVooraf:VERHUUR.minDagenVooraf}
   };
 }
+// De instellingen zoals ze in dit bestand staan (vóór de database geladen is). De beheerpagina vergelijkt ze met
+// de database en biedt aan ze te sturen als ze verschillen (Beheer → "Regels naar de database sturen").
+var BESTAND_CONFIG=JSON.parse(JSON.stringify(configVoorDatabase({})));
 
 /* ── ACTIVITEITEN VAN DE BEHEERDER ── */
 // 'Slot'-vorm voor een ingeplande activiteit (kan op elk kwartier starten, ook buiten de openingsuren)
 function activiteitSlot(b){
   var m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})_/.exec(b.slotId);
   var datum=new Date(+m[1],+m[2]-1,+m[3]),t=m[4],p=t.split(':');
-  return {id:b.slotId,datum:datum,tijd:t,eind:eindTijd(t,b.duur),lesId:'zaal',start:new Date(datum.getFullYear(),datum.getMonth(),datum.getDate(),+p[0],+p[1]),
+  return {id:b.slotId,datum:datum,tijd:t,eind:eindTijd(t,b.duur),lesId:'zaal',start:beTijd(datum.getFullYear(),datum.getMonth(),datum.getDate(),+p[0],+p[1]),
     les:{naam:b.activiteit||'Activiteit',icon:activiteitIcon(b.activiteit),duur:b.duur,max:1,prijs:0,trainer:'La Vie en Rose',soort:'Ingepland door de beheerder'}};
 }
-// Welke duren (minuten) zijn vrij vanaf een tijdstip? Geen overlap met lessen of andere zaalgebruik;
+// Welke duren (minuten) zijn vrij vanaf een tijdstip? Geen overlap met lessen, andere zaalgebruik of een evenement;
 // openingsuren en sluitingen gelden niet voor de beheerder.
 function vrijeDurenBeheer(datum,van){
   var r=[];
   for(var d=30;d<=240;d+=30){
-    if(van+d>1440||!zaalVrijLes(datum,van,van+d)||zaalBoekingOp(datum,van,van+d))break;
+    var t0=beTijd(datum.getFullYear(),datum.getMonth(),datum.getDate(),0,van).getTime();
+    if(van+d>1440||!zaalVrijLes(datum,van,van+d)||zaalBoekingOp(datum,van,van+d)||verhuurdOp(t0,t0+d*60000))break;
     r.push(d);
   }
   return r;

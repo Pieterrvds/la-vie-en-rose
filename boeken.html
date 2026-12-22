@@ -132,7 +132,7 @@
       <span class="ph-word" style="animation-delay:.3s;">Kies</span> <span class="ph-word" style="animation-delay:.42s;">jouw</span>
       <span class="ph-word script" style="animation-delay:.54s;">moment</span>
     </h1>
-    <p class="ph-desc">Klik op een uur in het rooster om je plaats te reserveren. Je meldt je eerst aan, daarna bevestig je en ga je verder naar betalen.</p>
+    <p class="ph-desc">Klik op een uur in het rooster om je plaats te reserveren. Je meldt je eerst aan. Yoga reserveer je met je beurtenkaart; een massage betaal je ter plaatse.</p>
   </div>
 </header>
 <div class="morph-divider"><svg viewBox="0 0 1440 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><path id="wavePath" d="M0,40 C240,80 480,0 720,40 C960,80 1200,0 1440,40 L1440,80 L0,80 Z" fill="#FDF8EE"/></svg></div>
@@ -174,10 +174,10 @@
 </div>
 
 <script>
-var MAX_WEKEN_VOORUIT=4;
-var huidigeMaandag=mondayOf(new Date());
+var MAX_WEKEN_VOORUIT=REGELS.wekenVooruit-1;
+var huidigeMaandag=mondayOf(nuBe());
 var weekStart=huidigeMaandag;
-var gekozenDag=(new Date().getDay()+6)%7; // 0 = maandag
+var gekozenDag=(nuBe().getDay()+6)%7; // 0 = maandag
 var user=null;   // ingevuld zodra de sessie geladen is (klaar)
 
 function mijnSlotIds(){
@@ -213,7 +213,7 @@ function render(){
   document.getElementById('prevWeek').disabled=weken<=0;
   document.getElementById('nextWeek').disabled=weken>=MAX_WEKEN_VOORUIT;
 
-  var mijn=mijnSlotIds(), vandaag=isoDate(new Date()), n=0;
+  var mijn=mijnSlotIds(), vandaag=isoDate(nuBe()), n=0;
   var dagen=[0,1,2,3,4,5,6].map(function(i){return addDays(weekStart,i);});
   var perDag=dagen.map(slotsVoorDag);
   var plan=magInplannen(user),zaal=magZaalHuren(user)&&!plan;
@@ -290,7 +290,7 @@ function zaalGebruikKnop(z){
 }
 // Vrije starttijden (per kwartier) op een dag
 function vrijeStarts(dag,vanaf,tot){
-  var r=[];for(var m=vanaf;m<tot;m+=15){var t=new Date(dag.getFullYear(),dag.getMonth(),dag.getDate(),0,m).getTime();
+  var r=[];for(var m=vanaf;m<tot;m+=15){var t=beTijd(dag.getFullYear(),dag.getMonth(),dag.getDate(),0,m).getTime();
     if(t>Date.now()&&vrijeDurenBeheer(dag,m).length)r.push(m);}return r;
 }
 function beheerCel(dag,u){
@@ -332,7 +332,7 @@ function bevestigPlan(e){
   var act=document.getElementById('p-act').value,fout=document.getElementById('p-fout');fout.textContent='';
   if(act==='andere'){act=document.getElementById('p-andere').value.trim();if(!act){fout.textContent='Geef een omschrijving van de activiteit.';return;}}
   var m=+document.getElementById('p-start').value,duur=+document.getElementById('p-duur').value;
-  var start=new Date(planDag.getFullYear(),planDag.getMonth(),planDag.getDate(),0,m);
+  var start=beTijd(planDag.getFullYear(),planDag.getMonth(),planDag.getDate(),0,m);
   var k=document.getElementById('p-knop');k.disabled=true;k.textContent='Even geduld…';
   DB.planActiviteit(start,duur,act,document.getElementById('p-klant').value.trim(),document.getElementById('p-notitie').value.trim())
     .then(function(){sluitModal();showToast('✓ Ingepland: '+act);return herlaad();})
@@ -399,7 +399,7 @@ function reserveer(id){
 }
 
 function wijzigWeek(n){weekStart=addDays(weekStart,7*n);gekozenDag=0;herlaad();}
-function naarVandaag(){weekStart=huidigeMaandag;gekozenDag=(new Date().getDay()+6)%7;herlaad();}
+function naarVandaag(){weekStart=huidigeMaandag;gekozenDag=(nuBe().getDay()+6)%7;herlaad();}
 // Terug naar dit tabblad? Dan de bezetting verversen.
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&window.DB)herlaad();});
 function kiesDag(i){gekozenDag=i;render();}

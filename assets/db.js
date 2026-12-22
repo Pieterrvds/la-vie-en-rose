@@ -6,7 +6,7 @@
 // Als de Supabase-bibliotheek niet kon laden (netwerkstoring), blijft de site bruikbaar met een melding.
 // Elke geslaagde wijziging in de database wordt aan de pagina gemeld (gebeurtenis 'lvr-gewijzigd'):
 // op de gsm laadt assets/app.js dan de buurpagina's opnieuw, zodat ze bij het vegen de nieuwe toestand tonen.
-var _LEES_RPC=/\/rpc\/(is_admin|bezetting|aantal_leden|mijn_afspraken|mijn_beurten|beurten_overzicht|zoek_klanten|deelnemers|verhuur_vrij|push_sleutel)(\?|$)/;
+var _LEES_RPC=/\/rpc\/(is_admin|bezetting|aantal_leden|mijn_afspraken|mijn_beurten|beurten_overzicht|zoek_klanten|deelnemers|verhuur_vrij|verhuur_bezet|push_sleutel)(\?|$)/;
 function _fetch(url,opties){
   var p=fetch(url,opties);
   try{
@@ -18,7 +18,9 @@ function _fetch(url,opties){
 }
 var sb=window.supabase?supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{global:{fetch:_fetch}}):null;
 var GEEN_VERBINDING='Geen verbinding met de server. Controleer je internet en probeer opnieuw.';
-var DB={user:null,herstel:false};
+var DB={user:null,herstel:false,offline:false};   // offline: de server was niet bereikbaar bij het laden
+// Link uit de mail "wachtwoord vergeten": meteen luisteren, want de bibliotheek meldt dit vlak na het laden
+if(sb)sb.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY')DB.herstel=true;});
 
 // Adres van de map waarin de site staat (voor links in e-mails)
 function siteBasis(){return location.origin+location.pathname.replace(/[^/]*$/,'');}
@@ -32,7 +34,11 @@ function nlFout(e){
   if(/Password should be at least/i.test(m))return 'Je wachtwoord moet minstens 6 tekens hebben.';
   if(/rate limit|too many/i.test(m))return 'Te veel pogingen. Probeer het over een paar minuten opnieuw.';
   if(/invalid.*email|email.*invalid/i.test(m))return 'Dit e-mailadres is niet geldig.';
-  if(/Failed to fetch|NetworkError|network/i.test(m))return 'Geen verbinding met de server. Controleer je internet en probeer opnieuw.';
+  if(/Failed to fetch|NetworkError|network|Load failed/i.test(m))return 'Geen verbinding met de server. Controleer je internet en probeer opnieuw.';
+  // sessie verlopen of in een ander tabblad afgemeld: de database ziet je dan als niet aangemeld
+  if(/enkel voor jezelf reserveren|row-level security|JWT expired|permission denied for function|Meld je eerst aan/i.test(m))return 'Je bent afgemeld. Meld je opnieuw aan en probeer het nog eens.';
+  // de website is al bijgewerkt, de database nog niet (supabase/schema.sql opnieuw uitvoeren)
+  if(/Could not find the function|PGRST202/i.test(m))return 'Dit werkt pas nadat de database is bijgewerkt. Laat het de beheerder weten.';
   return m.replace(/^.*?:\s(?=[A-Z])/,'');
 }
 
@@ -43,6 +49,8 @@ DB.laadProfiel=async function(){
   var sessie=r.data&&r.data.session;
   if(!sessie){DB.user=null;return null;}
   var p=await sb.from('profielen').select('*').eq('id',sessie.user.id).maybeSingle();
+  // geen verbinding is iets anders dan afgemeld: de pagina's sturen je dan niet naar de aanmeldpagina
+  if(p.error&&/Failed to fetch|NetworkError|network|Load failed|timeout/i.test(p.error.message||'')){DB.offline=true;DB.user=null;return null;}
   if(p.error||!p.data){DB.user=null;return null;}
   var a=await sb.rpc('is_admin');
   DB.user=Object.assign({},p.data,{isAdmin:!!a.data});
@@ -91,7 +99,12 @@ DB.wijzigWachtwoord=async function(huidig,nieuw){
   await DB.nieuwWachtwoord(nieuw);
 };
 // Afmelden en daarna naar de yogapagina (of 'naar')
-async function logout(naar){if(sb)await sb.auth.signOut();location.href=typeof naar==='string'?naar:'yoga.html';}
+async function logout(naar){
+  if(sb)await sb.auth.signOut();
+  // wat half ingevuld bewaard werd (aanvraag café huren, keuze massage) is van dit account: niet laten staan voor de volgende
+  try{localStorage.removeItem('lvr-huren');sessionStorage.clear();}catch(e){}
+  location.href=typeof naar==='string'?naar:'yoga.html';
+}
 
 /* ── RESERVATIES ── */
 // Rij uit de database → vorm die de pagina's gebruiken
@@ -104,7 +117,7 @@ function naarBoeking(r){
 // Bezetting (van iedereen, enkel aantallen) in een periode
 DB.bezettingLijst=async function(van,tot){
   if(!sb)throw GEEN_VERBINDING;
-  var r=await sb.rpc('bezetting',{van:van.toISOString(),tot:tot.toISOString()});
+  var r=await sb.rpc('bezetting',{van:beVan(van).toISOString(),tot:beVan(tot).toISOString()});
   if(r.error)throw nlFout(r.error);
   return (r.data||[]).map(function(b){return {les:b.les,start:new Date(b.start).getTime(),eind:new Date(b.eind).getTime(),aantal:b.aantal,mijn:b.mijn};});
 };
@@ -121,10 +134,14 @@ DB.aantalLeden=async function(){
 };
 // Lesgever: eigen uren in het rooster zetten (de server controleert alles). uren = [[weekdag, 'HH:MM', les], …]
 // Lesgever (bv. massagetherapeut) of beheerder: wie heeft een 1-op-1-afspraak geboekt?
-DB.afspraken=function(van,tot){return _rpc('mijn_afspraken',{van:van.toISOString(),tot:tot.toISOString()});};
-DB.zetMijnUren=async function(uren){
+DB.annuleerAfspraak=function(id){return _rpc('annuleer_afspraak',{boeking:id});};   // de klant krijgt een melding
+DB.afspraken=function(van,tot){return _rpc('mijn_afspraken',{van:beVan(van).toISOString(),tot:beVan(tot).toISOString()});};
+// verschuif = [[weekdag, 'HH:MM', les, nieuwe weekdag, 'HH:MM'], …]: verschoven uren, de komende reservaties verhuizen mee
+DB.zetMijnUren=async function(uren,verschuif){
   if(!sb)throw GEEN_VERBINDING;
-  var r=await sb.rpc('zet_mijn_uren',{uren:uren});
+  var r=await sb.rpc('zet_mijn_uren',{uren:uren,verschuif:verschuif||[]});
+  // database nog niet bijgewerkt: de oude functie kent 'verschuif' niet
+  if(r.error&&/Could not find the function|PGRST202/i.test((r.error.message||'')+(r.error.code||'')))r=await sb.rpc('zet_mijn_uren',{uren:uren});
   if(r.error)throw nlFout(r.error);
   await laadRooster(true);
 };
@@ -160,7 +177,14 @@ DB.bevestigBar=async function(id){
 DB.annuleer=async function(id){
   var r=await sb.from('boekingen').delete().eq('id',id).select();
   if(r.error)throw nlFout(r.error);
-  if(!r.data||!r.data.length)throw 'Annuleren kan nu enkel nog via WhatsApp.';
+  if(!r.data||!r.data.length){
+    // niets verwijderd: ben je afgemeld, was de reservatie al weg (ander tabblad), of mag het niet meer?
+    var ses=await sb.auth.getSession();
+    if(!(ses.data&&ses.data.session))throw 'Je bent afgemeld. Meld je opnieuw aan en probeer het nog eens.';
+    var n=await sb.from('boekingen').select('id').eq('id',id);
+    if(!n.error&&n.data&&!n.data.length){if(DB.user)await DB.laadMijn().catch(function(){});throw 'Deze reservatie was al geannuleerd.';}
+    throw 'Annuleren kan nu enkel nog via WhatsApp.';
+  }
 };
 
 /* ── BEURTENKAARTEN ── */
@@ -176,7 +200,7 @@ DB.beurten={
   weiger:function(id){return _rpc('weiger_aanvraag',{aanvraag:id});},
   geef:function(klant,aantal,betaald,notitie,correctie){return _rpc('geef_beurten',{klant:klant,aantal_beurten:aantal,betaald:betaald||0,notitie:notitie||'',correctie:!!correctie});},
   zoek:function(term){return _rpc('zoek_klanten',{term:term});},
-  deelnemers:function(van,tot){return _rpc('deelnemers',{van:van.toISOString(),tot:tot.toISOString()});},
+  deelnemers:function(van,tot){return _rpc('deelnemers',{van:beVan(van).toISOString(),tot:beVan(tot).toISOString()});},
   schrijfUit:function(id,beurtTerug){return _rpc('schrijf_uit',{boeking:id,beurt_terug:!!beurtTerug});}
 };
 
@@ -214,7 +238,7 @@ function _ok(r){if(r.error)throw nlFout(r.error);return r.data;}
 DB.admin={
   boekingen:async function(van,tot){
     var d=_ok(await sb.from('boekingen').select('*, profielen(naam,email,type)')
-      .gte('start',van.toISOString()).lt('start',tot.toISOString()).order('start'));
+      .gte('start',beVan(van).toISOString()).lt('start',beVan(tot).toISOString()).order('start'));
     return d.map(naarBoeking);
   },
   profielen:async function(){return _ok(await sb.from('profielen').select('*').order('aangemaakt',{ascending:false}));},
@@ -233,8 +257,7 @@ DB.admin={
 // Laadt de sessie en roept daarna de pagina-code op: klaar(function(user){ … })
 var _klaar=(async function(){
   // Rooster uit de database en het profiel tegelijk laden
-  await Promise.all([laadRooster(),DB.laadProfiel().catch(function(){DB.user=null;})]);
-  if(sb)sb.auth.onAuthStateChange(function(ev){if(ev==='PASSWORD_RECOVERY')DB.herstel=true;});
+  await Promise.all([laadRooster(),DB.laadProfiel().catch(function(e){DB.user=null;if(e===GEEN_VERBINDING||/fetch|network|Load failed/i.test(String((e&&e.message)||e)))DB.offline=true;})]);
   return DB.user;
 })();
 function klaar(cb){_klaar.then(function(u){cb(u);}).catch(function(e){console.error(e);cb(null);});}
