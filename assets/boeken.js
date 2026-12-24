@@ -25,9 +25,6 @@ var LESSEN={
     ]},
   kine:{naam:'Kinesitherapie',kort:'Kine',icon:'🩺',duur:45,trainer:'Onze kinesist',max:1,prijs:40,soort:'Individuele begeleiding',binnenkort:true,levelup:true},
   groep:{naam:'Groepsles',kort:'Groep',icon:'🤸',duur:60,trainer:'Pieter',max:12,prijs:15,soort:'Groepsles',binnenkort:true,levelup:true},
-  // Personal training: 1-op-1 met een personal trainer die hier zelf zijn of haar uren in het rooster zet; betalen ter plaatse.
-  // Zolang geen enkele trainer uren plaatst, staat er niets van in het rooster.
-  pt:{naam:'Personal training',kort:'PT',icon:'🏋️',duur:60,trainer:'Onze personal trainer',max:1,prijs:60,soort:'Individuele training'},
   // Massage: 1-op-1, betalen ter plaatse (prijs:null = geen prijs tonen). De massagetherapeut (of de beheerder)
   // zet de uren in het rooster; de klant kiest bij het boeken de soort massage (keuzes).
   massage:{naam:'Massage',kort:'Massage',icon:'💆',duur:60,trainer:'Onze massagetherapeut',max:1,prijs:60,soort:'Individuele massage',
@@ -63,6 +60,10 @@ function cadeaubonLink(id){
   var b=cadeaubon(id);
   return 'https://wa.me/'+CADEAUBON.whatsapp+'?text='+encodeURIComponent('Hallo Gwen! Ik wil graag een cadeaubon voor '+b.naam.toLowerCase()+' bij La Vie en Rose.');
 }
+/* ── ERVARINGEN (zen.html) ── Enkel echte berichten van klanten die dat goedvinden, bv.
+   {tekst:'Wat de klant schreef',naam:'Voornaam',over:'yoga'} */
+var ERVARINGEN=[];
+
 /* ── LEVEL-UP ── Personal training en groepstraining in onze grote zaal, met een eigen website en app.
    Verhuist LEVEL-UP naar een ander adres, pas dan enkel 'url' aan. */
 var LEVELUP={
@@ -198,7 +199,6 @@ var ZAAL={naam:'Zaal huren',kort:'Zaal',icon:'🏠',duur:60,trainer:'Zelf begele
 var TYPES=[
   {id:'lid',label:'Lid / sporter',icon:'🏃',pro:false},
   {id:'kinesist',label:'Kinesist',icon:'🩺',pro:true,zaal:true,lessen:['kine']},
-  {id:'personal-trainer',label:'Personal trainer',icon:'🏋️',pro:true,zaal:true,lessen:['pt']},
   {id:'yoga-instructeur',label:'Yoga-instructeur',icon:'🧘',pro:true,zaal:true,lessen:['yoga']},
   {id:'groepslesgever',label:'Groepslesgever',icon:'📣',pro:true,zaal:true,lessen:['groep']},
   {id:'masseur',label:'Massagetherapeut',icon:'💆',pro:true,zaal:true,lessen:['massage']}

@@ -70,16 +70,13 @@ meldingen bij nieuwe of geannuleerde massages. Een lesgever kan die extra lessen
 
 **Zen met Gwen** (`zen.html`) vervangt de vroegere website van Gwen: yoga, massage, prijzen, uren, eerste
 bezoek, ervaringen, cadeaubon en contact op één pagina. Prijzen en massages komen uit `assets/boeken.js`,
-de uren uit het rooster.
+de uren uit het rooster. **Ervaringen** van klanten zet je in `ERVARINGEN` (`assets/boeken.js`): enkel
+echte berichten, met toestemming. Zolang die lijst leeg is, toont de pagina enkel een uitnodiging.
 
 **Ieder een eigen pagina** (`account.html`). Een klant ziet per reservatie wat, wanneer, met wie en met
-hoeveel personen (enkel het aantal, geen namen van andere klanten). Een goedgekeurde lesgever, masseur of
-personal trainer heeft **Mijn agenda** (per les het uur, het aantal en de namen) en **Mijn uren** (zelf
+hoeveel personen (enkel het aantal, geen namen van andere klanten). Een goedgekeurde lesgever of
+masseur heeft **Mijn agenda** (per les het uur, het aantal en de namen) en **Mijn uren** (zelf
 uren in het rooster zetten).
-
-**Personal training.** Type *Personal trainer* bij het aanmaken van een account, daarna goedgekeurd door de
-beheerder. De trainer zet zelf uren in het rooster; elk uur is één klant (`LESSEN.pt`, € 60, betalen ter
-plaatse) en is meteen bevestigd. Zolang er geen uren staan, ziet een klant er niets van in het rooster.
 
 **Het weekrooster** pas je aan op de website zelf: `beheer.html` → **🗓️ Rooster**. Sleep lessen
 met de muis naar een andere dag of uur, sleep een les uit de balk bovenaan in de kalender om ze

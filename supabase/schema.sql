@@ -1085,7 +1085,7 @@ begin
      and coalesce((cfg()->'lessen'->new.les->>'max')::int, 0) = 1 then
     select p.naam into n from profielen p where p.id = new.user_id;
     for ontv in select * from afspraak_ontvangers(new.les, new.start) loop
-      perform meld(ontv, case when new.les = 'massage' then '💆 ' else '📅 ' end || 'Nieuwe afspraak', coalesce(nullif(n, ''), 'Een klant') || case when new.les = 'massage' then coalesce(' · ' || nullif(split_part(new.opmerking, ' — ', 1), ''), '') else ' · ' || coalesce(cfg()->'lessen'->new.les->>'naam', new.les) end
+      perform meld(ontv, '💆 Nieuwe afspraak', coalesce(nullif(n, ''), 'Een klant') || coalesce(' · ' || nullif(split_part(new.opmerking, ' — ', 1), ''), '')
         || ' · ' || nl_moment(new.start), 'account.html#lessen');
     end loop;
   end if;
@@ -1162,10 +1162,8 @@ begin
 end $$;
 
 -- Lesgever (bv. massagetherapeut) of beheerder: wie heeft een 1-op-1-afspraak geboekt?
--- (eerst weg: er is een kolom bijgekomen, en dat kan niet met 'create or replace')
-drop function if exists public.mijn_afspraken(timestamptz, timestamptz);
 create or replace function public.mijn_afspraken(van timestamptz, tot timestamptz)
-returns table (id uuid, les text, start timestamptz, eind timestamptz, naam text, email text, opmerking text, voor_wie text)
+returns table (id uuid, les text, start timestamptz, eind timestamptz, naam text, email text, opmerking text)
 language plpgsql stable security definer set search_path = public as $$
 #variable_conflict use_column
 declare p profielen;
@@ -1176,7 +1174,7 @@ begin
     raise exception 'Enkel voor lesgevers.';
   end if;
   return query
-    select b.id, b.les, b.start, b.eind, q.naam, q.email, b.opmerking, b.voor_wie
+    select b.id, b.les, b.start, b.eind, q.naam, q.email, b.opmerking
       from boekingen b join profielen q on q.id = b.user_id
      where b.start >= van and b.start < tot and telt(b) and b.status <> 'intern'
        and coalesce((cfg()->'lessen'->b.les->>'max')::int, 0) = 1
@@ -1432,13 +1430,12 @@ insert into public.vaste_lesgevers (email, naam, type, extra_lessen) values ('gw
   on conflict (email) do update set naam = excluded.naam, type = excluded.type,
     extra_lessen = (select coalesce(jsonb_agg(distinct x), '[]'::jsonb) from jsonb_array_elements(vaste_lesgevers.extra_lessen || excluded.extra_lessen) x);
 
-insert into public.instellingen (id, config) values (1, '{"lessen":{"yoga":{"naam":"Yoga","duur":60,"max":25,"prijs":7,"stijlen":["Hatha yoga","Vinyasa flow","Yin yoga","Yoga Nidra"]},"kine":{"naam":"Kinesitherapie","duur":45,"max":1,"prijs":40,"binnenkort":true},"groep":{"naam":"Groepsles","duur":60,"max":12,"prijs":15,"binnenkort":true},"pt":{"naam":"Personal training","duur":60,"max":1,"prijs":60},"massage":{"naam":"Massage","duur":60,"max":1,"prijs":60}},"rooster":{"0":[["10:00","yoga"],["11:30","kine"]],"1":[["09:00","yoga"],["18:00","groep"]],"2":[["09:00","kine"]],"3":[["12:00","yoga"],["17:00","kine"],["18:00","groep"],["19:30","yoga"]],"4":[["16:00","kine"]],"5":[["07:00","yoga"]],"6":[["10:00","yoga"],["16:00","groep"]]},"openingsuren":{"0":["07:00","22:00"],"1":["07:00","22:00"],"2":["07:00","22:00"],"3":["07:00","22:00"],"4":["07:00","22:00"],"5":["07:00","22:00"],"6":["07:00","22:00"]},"gesloten":{},"regels":{"betaaltermijnMin":5,"boekenTotMinVooraf":60,"annulerenTotUurVooraf":24,"maxUrenPerWeek":10,"wekenVooruit":6,"zaalDuren":[60,90,120]},"zaal":{"prijs":20,"binnenkort":true},"beurtenkaart":{"lessen":["yoga"],"kaarten":[{"beurten":10,"prijs":70}]},"types":{"lid":{"pro":false,"zaal":false,"lessen":[]},"kinesist":{"pro":true,"zaal":true,"lessen":["kine"]},"personal-trainer":{"pro":true,"zaal":true,"lessen":["pt"]},"yoga-instructeur":{"pro":true,"zaal":true,"lessen":["yoga"]},"groepslesgever":{"pro":true,"zaal":true,"lessen":["groep"]},"masseur":{"pro":true,"zaal":true,"lessen":["massage"]}},"verhuur":{"prijzen":{"cafeUur":null,"zaalUur":null},"minUren":2,"minDagenVooraf":7},"migratie":4}'::jsonb)
+insert into public.instellingen (id, config) values (1, '{"lessen":{"yoga":{"naam":"Yoga","duur":60,"max":25,"prijs":7,"stijlen":["Hatha yoga","Vinyasa flow","Yin yoga","Yoga Nidra"]},"kine":{"naam":"Kinesitherapie","duur":45,"max":1,"prijs":40,"binnenkort":true},"groep":{"naam":"Groepsles","duur":60,"max":12,"prijs":15,"binnenkort":true},"massage":{"naam":"Massage","duur":60,"max":1,"prijs":60}},"rooster":{"0":[["10:00","yoga"],["11:30","kine"]],"1":[["09:00","yoga"],["18:00","groep"]],"2":[["09:00","kine"]],"3":[["12:00","yoga"],["17:00","kine"],["18:00","groep"],["19:30","yoga"]],"4":[["16:00","kine"]],"5":[["07:00","yoga"]],"6":[["10:00","yoga"],["16:00","groep"]]},"openingsuren":{"0":["07:00","22:00"],"1":["07:00","22:00"],"2":["07:00","22:00"],"3":["07:00","22:00"],"4":["07:00","22:00"],"5":["07:00","22:00"],"6":["07:00","22:00"]},"gesloten":{},"regels":{"betaaltermijnMin":5,"boekenTotMinVooraf":60,"annulerenTotUurVooraf":24,"maxUrenPerWeek":10,"wekenVooruit":6,"zaalDuren":[60,90,120]},"zaal":{"prijs":20,"binnenkort":true},"beurtenkaart":{"lessen":["yoga"],"kaarten":[{"beurten":10,"prijs":70}]},"types":{"lid":{"pro":false,"zaal":false,"lessen":[]},"kinesist":{"pro":true,"zaal":true,"lessen":["kine"]},"yoga-instructeur":{"pro":true,"zaal":true,"lessen":["yoga"]},"groepslesgever":{"pro":true,"zaal":true,"lessen":["groep"]},"masseur":{"pro":true,"zaal":true,"lessen":["massage"]}},"verhuur":{"prijzen":{"cafeUur":null,"zaalUur":null},"minUren":2,"minDagenVooraf":7},"migratie":4}'::jsonb)
 on conflict (id) do nothing;
 
 -- ── OMSCHAKELING oktober 2026 ──────────────────────────────────────────
 -- Personal training wordt groepsles; types zijn nu kinesist, yoga-instructeur en groepslesgever.
--- Veilig bij opnieuw uitvoeren: verandert enkel iets aan een database van vóór de beurtenkaart. Sinds december
--- 2026 bestaan personal training en het type personal-trainer opnieuw; die mogen hier niet meer verdwijnen.
+-- Veilig bij opnieuw uitvoeren: verandert enkel iets aan een database met de oude indeling.
 update public.instellingen set
   config = jsonb_set(jsonb_set(jsonb_set(config,
     '{lessen}', ((config->'lessen') - 'pt') || jsonb_build_object('groep', coalesce(config->'lessen'->'groep', '{"naam":"Groepsles","duur":60,"max":12,"prijs":15}'::jsonb))),
@@ -1448,11 +1445,10 @@ update public.instellingen set
       from jsonb_each(config->'rooster') d), '{}'::jsonb)),
     '{types}', '{"lid":{"pro":false,"zaal":false,"lessen":[]},"kinesist":{"pro":true,"zaal":true,"lessen":["kine"]},"yoga-instructeur":{"pro":true,"zaal":true,"lessen":["yoga"]},"groepslesgever":{"pro":true,"zaal":true,"lessen":["groep"]}}'::jsonb),
   bijgewerkt = now()
-where id = 1 and not (config ? 'beurtenkaart') and (config->'lessen' ? 'pt' or not (config->'types' ? 'groepslesgever'));
+where id = 1 and (config->'lessen' ? 'pt' or not (config->'types' ? 'groepslesgever'));
 
 alter table public.profielen disable trigger controleer_gewijzigd_profiel;
-update public.profielen set type = 'groepslesgever' where type in ('personal-trainer', 'lesgever')
-   and not exists (select 1 from public.instellingen where id = 1 and config ? 'beurtenkaart');
+update public.profielen set type = 'groepslesgever' where type in ('personal-trainer', 'lesgever');
 update public.profielen set type = 'lid', goedgekeurd = true where type = 'dietist';
 alter table public.profielen enable trigger controleer_gewijzigd_profiel;
 
@@ -1553,14 +1549,6 @@ begin
 exception when others then
   raise notice 'Vangnet massage: % — kijk na of er dubbele afspraken staan.', sqlerrm;
 end $$;
-
--- ── OMSCHAKELING december 2026 (3): personal trainers ─────────────────
--- Personal training (1-op-1, 60 min, betalen ter plaatse) en het type personal trainer. Gebeurt één keer.
-update public.instellingen
-   set config = jsonb_set(jsonb_set(config, '{lessen,pt}', '{"naam":"Personal training","duur":60,"max":1,"prijs":60}'::jsonb),
-                          '{types,personal-trainer}', '{"pro":true,"zaal":true,"lessen":["pt"]}'::jsonb),
-       bijgewerkt = now()
- where id = 1 and config ? 'beurtenkaart' and not (config->'types' ? 'personal-trainer');
 
 -- ── MELDINGEN: AUTOMATISCH VERSTUREN ───────────────────────────────────
 -- pg_net (internetverzoeken vanuit de database) en pg_cron (taken op een vast uur).

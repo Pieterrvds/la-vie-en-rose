@@ -134,14 +134,10 @@
 
   <section class="sec cream zn-sec" id="ervaringen">
     <div class="inner">
-      <h2 class="sec-title" style="margin-bottom:1.8rem;">Wat klanten vertellen</h2>
-      <!-- overgenomen van de vroegere website van Gwen -->
-      <div class="zn-stemmen">
-        <blockquote class="zn-stem"><p>“De yogalessen bij Gwen zijn mijn wekelijkse moment van rust. Ze geeft duidelijke instructies en creëert een fijne sfeer.”</p><footer>Sofie, yoga</footer></blockquote>
-        <blockquote class="zn-stem"><p>“Als beginner voelde ik me meteen op mijn gemak. Gwen heeft oog voor iedereen en past oefeningen aan waar nodig.”</p><footer>Tom, yoga</footer></blockquote>
-        <blockquote class="zn-stem"><p>“Na weken met nekpijn liep ik bij Gwen binnen. Haar Chinese massage heeft me echt geholpen. De spanning was meteen weg en ze gaf me ook goede tips voor thuis.”</p><footer>Liesbeth, massage</footer></blockquote>
-        <blockquote class="zn-stem"><p>“De relaxmassage bij Gwen is mijn maandelijks cadeautje aan mezelf. Ik voel me altijd herboren na een sessie. Ze heeft echt gouden handen!”</p><footer>Wim, massage</footer></blockquote>
-      </div>
+      <h2 class="sec-title" id="ervTitel">Was je al bij Gwen?</h2>
+      <div class="zn-stemmen" id="stemmen" hidden></div>
+      <p class="zn-tekst" style="max-width:640px;margin-bottom:1.3rem;">Vertel in een paar zinnen hoe je les of massage was. Met jouw toestemming zetten we het hier, enkel met je voornaam.</p>
+      <a class="btn btn-primary" id="waErvaring" href="https://wa.me/32498930036" target="_blank" rel="noopener">Deel je ervaring</a>
     </div>
   </section>
 
@@ -170,6 +166,12 @@ document.getElementById('prijsMassage').innerHTML=LESSEN.massage.keuzes.map(func
 document.getElementById('bonnen').innerHTML=CADEAUBON.bonnen.map(function(b){var p=cadeaubonPrijs(b.id);
   return '<a class="btn btn-outline" href="'+cadeaubonLink(b.id)+'" target="_blank" rel="noopener">'+esc(b.naam)+(p!=null?' · '+fmtPrijs(p):'')+'</a>';}).join('');
 document.getElementById('waGwen').href='https://wa.me/'+LESSEN.yoga.whatsapp+'?text='+encodeURIComponent('Hallo Gwen! Ik heb een vraag.');
+document.getElementById('waErvaring').href='https://wa.me/'+LESSEN.yoga.whatsapp+'?text='+encodeURIComponent('Hallo Gwen! Mijn ervaring met je les of massage:\n\n\n\nJe mag dit met mijn voornaam op de website zetten: ja / nee');
+if(ERVARINGEN.length){
+  document.getElementById('ervTitel').textContent='Wat klanten vertellen';
+  var st=document.getElementById('stemmen');st.hidden=false;st.style.marginTop='1.6rem';
+  st.innerHTML=ERVARINGEN.map(function(e){return '<blockquote class="zn-stem"><p>“'+esc(e.tekst)+'”</p><footer>'+esc(e.naam)+(e.over?', '+esc(e.over):'')+'</footer></blockquote>';}).join('');
+}
 klaar(function(){
   renderNav();
   var h='';

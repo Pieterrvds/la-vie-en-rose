@@ -165,7 +165,7 @@ function render(){
   updateOverzicht();
 }
 
-// 1-op-1 (bv. personal training): meteen bevestigd en ter plaatse betalen, dus geen betaalpagina
+// 1-op-1: meteen bevestigd en ter plaatse betalen, dus geen betaalpagina
 function knopTekst(){return isAfspraak(slot.lesId)?'Reservatie bevestigen':'Verder naar betalen →';}
 function toggleKlant(){
   var klant=document.querySelector('input[name=voor]:checked').value==='klant';

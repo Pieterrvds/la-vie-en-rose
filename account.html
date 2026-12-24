@@ -236,7 +236,6 @@ function render(){
       '<div class="card acc-lijst">'+
         link('yoga.html','Yoga reserveren','Lessen met Gwen')+
         link('massage.html','Massage reserveren','Een uur voor jezelf · betalen ter plaatse')+
-        (heeftUren('pt')?link('boeken.html','Personal training reserveren','Eén op één met een trainer · betalen ter plaatse'):'')+
         link('huren.html','Café huren','Je feest of vergadering · je aanvragen')+
         (magBeurtenBeheren(user)?link('beurten.html','Beurtenkaarten','Betalingen bevestigen en deelnemers'):'')+
         (user.isAdmin?link('beheer.html','Beheer','Reservaties, rooster, leden'):'')+
@@ -255,7 +254,6 @@ function render(){
 
 /* ── KLANT: één reservatie als kaart: wat, wanneer, met wie en met hoeveel ── */
 var IC_MENSEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.700 1.900 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.900c1.900.8 3.100 2.600 3.500 5.100"/></svg>';
-function heeftUren(les){return !isBinnenkort(les)&&Object.keys(ROOSTER).some(function(d){return ROOSTER[d].some(function(x){return x[1]===les;});});}
 function dagBlok(d){return '<div class="rk-dag"><i>'+DAGEN_KORT[d.getDay()].toLowerCase()+'</i><b>'+d.getDate()+'</b><i>'+MAANDEN[d.getMonth()].slice(0,3)+'</i></div>';}
 function avatar(naam){return '<span class="rk-av" aria-hidden="true">'+esc(initialen(naam))+'</span>';}
 function personen(n){return n===1?'1 persoon':n+' personen';}
@@ -279,7 +277,7 @@ function reservatieKaart(b){
     reservatieActies(b,'annuleer')+'</div></article>';
 }
 
-/* ── LESGEVERS (yoga, massage, personal training …): wie komt er wanneer, en eigen uren in het rooster ── */
+/* ── LESGEVERS (yoga, massage …): wie komt er wanneer, en eigen uren in het rooster ── */
 var ed=null,afspraken=[],deelnemers=[],agendaFout='',agendaAlles=false;
 function heeftAfspraken(){return eigenLessen(user).some(function(l){return LESSEN[l]&&LESSEN[l].max===1;});}
 function heeftBeurten(){return magBeurtenBeheren(user);}
@@ -307,7 +305,7 @@ function agDagLabel(d){
   var x=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-vandaagBe())/864e5);
   return x===0?'Vandaag, '+fmtDatum(d).toLowerCase():x===1?'Morgen, '+fmtDatum(d).toLowerCase():fmtDatum(d);
 }
-// Eén klant met een afspraak (massage, personal training): naam, wens, e-mail en annuleren
+// Eén klant met een afspraak (bv. massage): naam, wens, e-mail en annuleren
 function klantHtml(a,metDatum){
   var opm=String(a.opmerking||''),i=a.les==='massage'?opm.indexOf(' — '):-1;
   var soort=a.les==='massage'?(i>=0?opm.slice(0,i):opm):'',extra=a.les==='massage'?(i>=0?opm.slice(i+3):''):opm,d=beKlok(a.start);

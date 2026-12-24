@@ -132,7 +132,7 @@
       <span class="ph-word" style="animation-delay:.3s;">Kies</span> <span class="ph-word" style="animation-delay:.42s;">jouw</span>
       <span class="ph-word script" style="animation-delay:.54s;">moment</span>
     </h1>
-    <p class="ph-desc">Klik op een uur in het rooster om je plaats te reserveren. Je meldt je eerst aan. Yoga reserveer je met je beurtenkaart; massage en personal training betaal je ter plaatse.</p>
+    <p class="ph-desc">Klik op een uur in het rooster om je plaats te reserveren. Je meldt je eerst aan. Yoga reserveer je met je beurtenkaart; een massage betaal je ter plaatse.</p>
   </div>
 </header>
 <div class="morph-divider"><svg viewBox="0 0 1440 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><path id="wavePath" d="M0,40 C240,80 480,0 720,40 C960,80 1200,0 1440,40 L1440,80 L0,80 Z" fill="#FDF8EE"/></svg></div>
@@ -414,7 +414,7 @@ document.getElementById('legend').innerHTML=Object.keys(LESSEN).map(function(k){
 // Uitleg over zaalhuur voor professionals
 (function(){
   var el=document.getElementById('zaalHint'),html='';
-  if(ZAAL.binnenkort&&!magInplannen(user))html='🧘 <span>Online reserveren kan voor <b>yoga</b> (met je beurtenkaart) en <b>massage</b>. <a href="yoga.html">Yoga reserveren →</a> · <a href="massage.html">Massage boeken →</a>'+(Object.keys(ROOSTER).some(function(d){return ROOSTER[d].some(function(x){return x[1]==='pt';});})?'<br>Een uur <b>personal training</b> kies je hieronder in het rooster.':'')+'<br>Kinesitherapie en groepslessen vind je bij <a href="'+levelupLink()+'" target="_blank" rel="noopener">LEVEL-UP ↗</a>; zaalhuur volgt binnenkort.</span>';
+  if(ZAAL.binnenkort&&!magInplannen(user))html='🧘 <span>Online reserveren kan voor <b>yoga</b> (met je beurtenkaart) en <b>massage</b>. <a href="yoga.html">Yoga reserveren →</a> · <a href="massage.html">Massage boeken →</a><br>Kinesitherapie en groepslessen vind je bij <a href="'+levelupLink()+'" target="_blank" rel="noopener">LEVEL-UP ↗</a>; zaalhuur volgt binnenkort.</span>';
   else if(!user)html='🏠 <span>Ben je <b>kinesist, yoga-instructeur of groepslesgever</b>? <a href="login.html?next=boeken.html">Meld je aan</a> om een vrij uur in de zaal te huren voor je eigen klanten.</span>';
   else if(wachtOpGoedkeuring(user))html='⏳ <span>Je account als <b>'+esc(getType(user.type).label.toLowerCase())+'</b> wacht op goedkeuring door La Vie en Rose. Tot dan kan je lessen boeken zoals elk lid; daarna kan je ook de zaal huren.</span>';
   else if(magInplannen(user))html='🗓️ <span>Als beheerder kan je op elk vrij moment een <b>activiteit inplannen</b> in de zaal, ook buiten de openingsuren en zonder betaling. Klik op <b>+ Inplannen</b> in het rooster (op smartphone bovenaan de dag).</span>';
