@@ -152,6 +152,7 @@ html.lvr-menu-open body{overflow:hidden;}
 
 /* ═══════════ LESSON COLORS ═══════════ */
 .les-yoga{--c:#5A7A4A;--bg:rgba(90,122,74,.13);--fg:#5A7A4A;}
+.les-pt{--c:#4E6E81;--bg:rgba(78,110,129,.12);--fg:#3F5B6B;}
 .les-massage{--c:#B05D59;--bg:rgba(176,93,89,.12);--fg:#8E4440;}
 .les-kine{--c:#B8862A;--bg:rgba(184,134,42,.13);--fg:#946A1C;}
 .les-groep{--c:#C07878;--bg:rgba(192,120,120,.14);--fg:#A45E5E;}
@@ -191,7 +192,7 @@ footer::before{content:'';position:absolute;top:-60px;left:50%;transform:transla
 .toast.show{transform:translateY(0);opacity:1;}
 
 /* ═══════════ RESPONSIVE ═══════════ */
-@media(max-width:1000px){.nav-links{display:none;}.hamburger{display:flex;}}
+@media(max-width:1150px){.nav-links{display:none;}.hamburger{display:flex;}}
 /* Aangemeld: naam, afmelden (en beheer) nemen plaats in → eerder het hamburgermenu */
 @media(max-width:1280px){nav.met-gebruiker .nav-links{display:none;}nav.met-gebruiker .hamburger{display:flex;}nav.met-gebruiker .nav-right{margin-left:auto;}}
 @media(max-width:900px){.nav-beheer{display:none!important;}}

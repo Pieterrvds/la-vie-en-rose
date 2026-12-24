@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="description" content="Zen met Gwen bij La Vie en Rose in Aalst: yogalessen voor elk niveau, Chinese rug- en nekmassage, relaxmassage en cadeaubonnen. Online reserveren.">
+<title>Zen met Gwen: yoga en massage – La Vie en Rose</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500;1,700&family=Nunito:wght@300;400;500;600;700;800&family=Dancing+Script:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/boeken.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.js"></script>
+<script src="assets/db.js"></script>
+<style>
+/* Zen met Gwen: alles van de vroegere website van Gwen, in de huisstijl */
+.zn-sec{padding:3.5rem 2rem;}
+.zn-kop{max-width:640px;margin-bottom:2rem;}
+.zn-kop p,.zn-tekst{color:var(--espresso2);line-height:1.8;font-size:1.02rem;}
+.zn-aanbod{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem;align-items:start;}
+.zn-kaart{overflow:hidden;display:flex;flex-direction:column;height:100%;}
+.zn-kaart img{display:block;width:100%;height:270px;object-fit:cover;}
+.zn-in{padding:1.75rem 1.9rem 1.9rem;display:flex;flex-direction:column;flex:1;}
+.zn-in h2,.zn-in h3{font-family:'Playfair Display',serif;font-style:italic;font-weight:700;color:var(--espresso);line-height:1.15;}
+.zn-in h2{font-size:1.9rem;margin-bottom:.6rem;}
+.zn-prijs{list-style:none;margin:1.1rem 0 1.5rem;border-top:1px solid var(--border);}
+.zn-prijs li{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--border);color:var(--espresso2);line-height:1.45;}
+.zn-prijs li small{display:block;color:var(--muted);font-size:.88rem;}
+.zn-prijs li>b{color:var(--espresso);font-size:1.12rem;white-space:nowrap;}
+.zn-in .btn{margin-top:auto;}
+.zn-twee{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:3rem;align-items:center;}
+.zn-uren{display:grid;gap:.6rem;}
+.zn-uur{display:grid;grid-template-columns:7.2rem minmax(0,1fr) auto;gap:1rem;align-items:center;padding:.85rem 1.1rem;border-radius:16px;background:var(--vanilla);border:1px solid var(--border);text-decoration:none;color:var(--espresso2);transition:border-color .2s,transform .2s;}
+.zn-uur:hover{border-color:var(--c);transform:translateX(4px);}
+.zn-uur b{color:var(--espresso);}
+.zn-uur span:last-child{font-weight:800;color:var(--fg);font-variant-numeric:tabular-nums;}
+.zn-beeld{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:28px;box-shadow:0 18px 60px var(--shadow);display:block;}
+.zn-lijst{list-style:none;display:grid;gap:.8rem;margin-top:1.2rem;}
+.zn-lijst li{position:relative;padding-left:1.6rem;line-height:1.65;color:var(--espresso2);}
+.zn-lijst li::before{content:'';position:absolute;left:0;top:.6em;width:8px;height:8px;border-radius:50%;background:var(--rose-d);}
+.zn-stemmen{columns:2;column-gap:3rem;}
+.zn-stem{break-inside:avoid;padding:0 0 1.9rem;}
+.zn-stem p{font-family:'Playfair Display',serif;font-style:italic;font-size:1.16rem;line-height:1.6;color:var(--espresso);}
+.zn-stem footer{all:unset;display:block;margin-top:.5rem;font-weight:700;font-size:.92rem;color:var(--rose-d);}
+.zn-slot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem;}
+.zn-slot .card{padding:1.9rem;display:flex;flex-direction:column;align-items:flex-start;gap:.8rem;}
+.zn-slot .card-title{margin:0;}
+.zn-knoppen{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.4rem;}
+@media(max-width:860px){.zn-aanbod,.zn-twee,.zn-slot{grid-template-columns:minmax(0,1fr);}.zn-twee{gap:2rem;}.zn-stemmen{columns:1;}.zn-sec{padding:2.75rem 1.25rem;}}
+@media(max-width:460px){.zn-kaart img{height:210px;}.zn-in,.zn-slot .card{padding:1.4rem;}.zn-uur{grid-template-columns:minmax(0,1fr) auto;gap:.1rem 1rem;}.zn-uur b{grid-column:1;}.zn-uur span:nth-child(2){grid-column:1;}.zn-uur span:last-child{grid-column:2;grid-row:1/3;}}
+</style>
+<meta name="theme-color" content="#FDF8EE">
+<script src="assets/splash.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/roos-32.png">
+<link rel="apple-touch-icon" href="icons/roos-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="La Vie en Rose">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+<script src="assets/site.js"></script>
+
+<header class="page-hero">
+  <div class="ph-bg" style="background-image:url('assets/img/yogazaal.jpg');"></div><div class="ph-mid"></div>
+  <div class="ph-inner">
+    <h1 class="ph-title">
+      <span class="ph-word" style="animation-delay:.2s;">Zen met</span>
+      <span class="ph-word script" style="animation-delay:.35s;">Gwen</span>
+    </h1>
+    <p class="ph-desc">Yoga en massage bij Gwen Deryck. Ontspanning en balans voor lichaam en geest, bij ons in de Hoogstraat.</p>
+  </div>
+</header>
+<div class="morph-divider"><svg viewBox="0 0 1440 80" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none"><path id="wavePath" d="M0,40 C240,80 480,0 720,40 C960,80 1200,0 1440,40 L1440,80 L0,80 Z" fill="#FDF8EE"/></svg></div>
+
+<main>
+  <section class="sec zn-sec" id="aanbod">
+    <div class="inner zn-aanbod">
+      <article class="card zn-kaart" id="yoga">
+        <img src="assets/img/yogamatjes.jpg" alt="Yogamatten klaar voor de les" width="1200" height="729">
+        <div class="zn-in">
+          <h2>Yoga</h2>
+          <p class="zn-tekst">Lessen die lichaam en geest in balans brengen. We werken aan flexibiliteit en kracht, en vooral aan ontspanning. Beginner of ervaren: Gwen past de oefeningen aan jou aan.</p>
+          <ul class="zn-prijs" id="prijsYoga"></ul>
+          <a class="btn btn-primary btn-block" href="yoga.html">Yoga reserveren</a>
+        </div>
+      </article>
+      <article class="card zn-kaart" id="massage">
+        <img src="assets/img/massageruimte.jpg" alt="De massageruimte met massagetafel en massagestoel" width="1400" height="1050">
+        <div class="zn-in">
+          <h2>Massage</h2>
+          <p class="zn-tekst">Een uur om spanningen los te laten. Kies je massage en een vrij uur; je betaalt ter plaatse.</p>
+          <ul class="zn-prijs" id="prijsMassage"></ul>
+          <a class="btn btn-primary btn-block" href="massage.html">Massage reserveren</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec cream zn-sec" id="rooster">
+    <div class="inner zn-twee">
+      <div>
+        <h2 class="sec-title">Elke week bij Gwen</h2>
+        <p class="zn-tekst" style="margin-bottom:1.4rem;">Kies een uur om te reserveren.</p>
+        <div class="zn-uren" id="uren"><p class="zn-tekst">Even geduld…</p></div>
+      </div>
+      <img class="zn-beeld" src="assets/img/zen-massage.jpg" alt="Tekening van een rugmassage, met planten en kaarsen" width="879" height="879" loading="lazy">
+    </div>
+  </section>
+
+  <section class="sec zn-sec" id="verwachten">
+    <div class="inner zn-slot" style="gap:3rem;">
+      <div>
+        <h2 class="sec-title">Je eerste yogales</h2>
+        <ul class="zn-lijst">
+          <li>De lessen zijn voor elk niveau, ook als je nog nooit yoga deed.</li>
+          <li>Gwen past de houdingen aan naar wat voor jou goed voelt.</li>
+          <li>Elke les eindigt met een uitgebreide ontspanning.</li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="sec-title">Je eerste massage</h2>
+        <ul class="zn-lijst">
+          <li>Een massage duurt ongeveer 60 minuten, in een rustige, verwarmde ruimte.</li>
+          <li>Vooraf bespreken jullie kort je wensen en waar Gwen op moet letten.</li>
+          <li>Gwen werkt met natuurlijke olie. Daarna is er tijd om bij te komen, met een tip voor thuis.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec cream zn-sec" id="ervaringen">
+    <div class="inner">
+      <h2 class="sec-title" style="margin-bottom:1.8rem;">Wat klanten vertellen</h2>
+      <!-- overgenomen van de vroegere website van Gwen -->
+      <div class="zn-stemmen">
+        <blockquote class="zn-stem"><p>“De yogalessen bij Gwen zijn mijn wekelijkse moment van rust. Ze geeft duidelijke instructies en creëert een fijne sfeer.”</p><footer>Sofie, yoga</footer></blockquote>
+        <blockquote class="zn-stem"><p>“Als beginner voelde ik me meteen op mijn gemak. Gwen heeft oog voor iedereen en past oefeningen aan waar nodig.”</p><footer>Tom, yoga</footer></blockquote>
+        <blockquote class="zn-stem"><p>“Na weken met nekpijn liep ik bij Gwen binnen. Haar Chinese massage heeft me echt geholpen. De spanning was meteen weg en ze gaf me ook goede tips voor thuis.”</p><footer>Liesbeth, massage</footer></blockquote>
+        <blockquote class="zn-stem"><p>“De relaxmassage bij Gwen is mijn maandelijks cadeautje aan mezelf. Ik voel me altijd herboren na een sessie. Ze heeft echt gouden handen!”</p><footer>Wim, massage</footer></blockquote>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec zn-sec" id="contact">
+    <div class="inner zn-slot">
+      <div class="card">
+        <h2 class="card-title">Geef rust cadeau</h2>
+        <p class="zn-tekst">Een cadeaubon voor tien yogalessen of een massage. Vraag hem aan bij Gwen; betalen en afhalen doe je ter plaatse.</p>
+        <div class="zn-knoppen" id="bonnen"></div>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Een vraag aan Gwen?</h2>
+        <p class="zn-tekst">Stuur een bericht of bel naar <a href="tel:+32498930036" style="color:var(--rose-d);font-weight:700;white-space:nowrap;">0498 93 00 36</a>. Je vindt ons in de Hoogstraat 40, 9308 Aalst (Hofstade).</p>
+        <div class="zn-knoppen"><a class="btn btn-primary" id="waGwen" href="https://wa.me/32498930036" target="_blank" rel="noopener">Stuur Gwen een bericht</a><a class="btn btn-outline" href="account.html">Mijn reservaties</a></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// Prijzen, massages en cadeaubonnen komen uit assets/boeken.js; de uren uit het rooster in de database
+function prijsRij(naam,uitleg,prijs){return '<li><span>'+esc(naam)+(uitleg?'<small>'+esc(uitleg)+'</small>':'')+'</span>'+(prijs!=null?'<b>'+fmtPrijs(prijs)+'</b>':'')+'</li>';}
+document.getElementById('prijsYoga').innerHTML=prijsRij('Losse les',LESSEN.yoga.duur+' minuten, in groep',LESSEN.yoga.prijs)+
+  BEURTENKAART.kaarten.map(function(k){return prijsRij('Kaart met '+k.beurten+' beurten','Reserveer online, 1 beurt per les',k.prijs);}).join('');
+document.getElementById('prijsMassage').innerHTML=LESSEN.massage.keuzes.map(function(k){return prijsRij(k.naam,k.uitleg,LESSEN.massage.prijs);}).join('');
+document.getElementById('bonnen').innerHTML=CADEAUBON.bonnen.map(function(b){var p=cadeaubonPrijs(b.id);
+  return '<a class="btn btn-outline" href="'+cadeaubonLink(b.id)+'" target="_blank" rel="noopener">'+esc(b.naam)+(p!=null?' · '+fmtPrijs(p):'')+'</a>';}).join('');
+document.getElementById('waGwen').href='https://wa.me/'+LESSEN.yoga.whatsapp+'?text='+encodeURIComponent('Hallo Gwen! Ik heb een vraag.');
+klaar(function(){
+  renderNav();
+  var h='';
+  [1,2,3,4,5,6,0].forEach(function(d){(ROOSTER[d]||[]).filter(function(x){return (x[1]==='yoga'||x[1]==='massage')&&!weekdagGesloten(d,naarMin(x[0]),naarMin(x[0])+LESSEN[x[1]].duur);}).forEach(function(x){
+    h+='<a class="zn-uur les-'+x[1]+'" href="'+boekPagina(x[1])+'"><b>'+DAGEN[d]+'</b><span>'+esc(lesNaam(x[1],stijlVan(x)))+'</span><span>'+x[0]+' – '+eindTijd(x[0],LESSEN[x[1]].duur)+'</span></a>';});});
+  document.getElementById('uren').innerHTML=h||'<p class="zn-tekst">Er staan nu geen uren in het rooster. Stuur Gwen gerust een bericht.</p>';
+});
+</script>
+</body>
+</html>

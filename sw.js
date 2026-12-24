@@ -3,11 +3,11 @@
    - Lettertypes, de Supabase-bibliotheek en foto's: uit de cache (ze veranderen niet).
    - De database (Supabase) gaat nooit via de cache: reservaties zijn altijd live.
    Verhoog VERSIE als je de lijst hieronder aanpast. */
-var VERSIE='lvr-v9';
-var KERN=['app.html','index.html','yoga.html','massage.html','huren.html','account.html','login.html','offline.html',
+var VERSIE='lvr-v10';
+var KERN=['app.html','index.html','yoga.html','zen.html','massage.html','huren.html','account.html','login.html','offline.html',
   'boeken.html','fotos.html','beurten.html','reserveren.html','betalen.html',
   'assets/site.css','assets/site.js','assets/app.js','assets/app.css','assets/splash.js','assets/boeken.js','assets/db.js','assets/rooster-editor.js',
-  'assets/img/massageruimte.jpg','assets/img/yogazaal.jpg','assets/img/yogamatjes.jpg','assets/img/levelup-icoon.png',
+  'assets/img/massageruimte.jpg','assets/img/yogazaal.jpg','assets/img/yogamatjes.jpg','assets/img/zen-massage.jpg','assets/img/levelup-icoon.png',
   'manifest.webmanifest','icons/roos-32.png','icons/roos-192.png','icons/badge-96.png','icons/roos-512.png','icons/roos-180.png','icons/roos-mark.svg'];
 var VASTE_BRONNEN=/^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|images\.unsplash\.com)\//;
 

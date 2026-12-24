@@ -47,16 +47,49 @@
 .res-regels a{color:var(--rose-d);font-weight:700;}
 .lesgever{margin-top:2rem;padding:2rem;}
 .lesgever .card-title{margin-bottom:.4rem;}
+.lg-intro a{color:var(--rose-d);font-weight:700;}
 .lg-intro{color:var(--espresso2);font-size:.92rem;line-height:1.6;margin-bottom:1.25rem;}
-.mijn-lessen{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.6rem;margin-bottom:1.75rem;}
-.ml{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.7rem .9rem;border-radius:14px;background:var(--bg);border-left:4px solid var(--c);}
-.ml-wat{font-size:.85rem;color:var(--espresso2);line-height:1.35;}
-.ml-wat b{display:block;color:var(--espresso);font-size:.88rem;}
-.lg-kop{font-size:.72rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--rose-d);margin:0 0 .6rem;}
 .leeg-res{padding:1.5rem 0;text-align:center;color:var(--muted);font-family:'Playfair Display',serif;font-style:italic;}
 .leeg-res .btn{margin-top:1rem;font-style:normal;}
 @media(max-width:900px){.acc-grid{grid-template-columns:1fr;}.profiel{position:static;order:2;}.profiel,.res-kaart{padding:1.5rem;}}
 @media(max-width:560px){.kpis{grid-template-columns:1fr 1fr;}.kpis .kpi:last-child{grid-column:span 2;}}
+/* reservatiekaart (klant) en les in de agenda (lesgever): dag links, de rest rechts */
+.rk-lijst{display:grid;gap:.8rem;}
+.rk{display:grid;grid-template-columns:62px minmax(0,1fr);gap:1rem;padding:1rem 1.1rem;border-radius:18px;background:#fff;border:1px solid var(--border);}
+.rk.voorbij{opacity:.72;}
+.rk-dag{align-self:start;border-radius:14px;background:var(--bg,var(--cream));color:var(--fg,var(--espresso));text-align:center;padding:.55rem .2rem .5rem;line-height:1.1;}
+.rk-dag i{display:block;font-style:normal;font-size:.76rem;font-weight:700;}
+.rk-dag b{display:block;font-family:'Playfair Display',serif;font-size:1.65rem;font-weight:700;font-variant-numeric:lining-nums;margin:.1rem 0;}
+.rk-naam{font-size:1.06rem;font-weight:800;color:var(--espresso);line-height:1.3;}
+.rk-uur{font-size:.92rem;color:var(--espresso2);margin-top:.1rem;}
+.rk-feiten{display:flex;flex-wrap:wrap;gap:.45rem 1.3rem;margin:.6rem 0 0;}
+.rk-feit{display:flex;align-items:center;gap:.5rem;font-size:.9rem;color:var(--espresso2);}
+.rk-feit b{color:var(--espresso);font-weight:700;}
+.rk-feit svg{width:18px;height:18px;color:var(--fg,var(--muted));flex-shrink:0;}
+.rk-av{width:28px;height:28px;border-radius:50%;background:var(--bg,var(--cream));color:var(--fg,var(--espresso));display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:800;flex-shrink:0;}
+.rk-let{margin-top:.5rem;font-size:.88rem;font-weight:600;color:#b45309;}
+.rk .res-acties{margin-top:.75rem;justify-content:space-between;flex-wrap:wrap;}
+/* agenda van de lesgever */
+.ag-dag{font-size:.95rem;font-weight:800;color:var(--espresso);margin:1.5rem 0 .6rem;}
+.ag-dag:first-child{margin-top:0;}
+.ag{display:grid;grid-template-columns:68px minmax(0,1fr);gap:1rem;padding:1rem 1.1rem;border-radius:18px;background:#fff;border:1px solid var(--border);margin-bottom:.7rem;}
+.ag-tijd{font-variant-numeric:tabular-nums;color:var(--fg);}
+.ag-tijd b{display:block;font-size:1.15rem;line-height:1.25;}
+.ag-tijd span{font-size:.82rem;color:var(--muted);}
+.ag-kop{display:flex;justify-content:space-between;align-items:center;gap:.4rem 1rem;flex-wrap:wrap;}
+.ag-aantal{font-size:.9rem;font-weight:700;color:var(--fg);}
+.ag-balk{height:6px;border-radius:50px;background:rgba(61,32,7,.08);overflow:hidden;margin:.55rem 0 .2rem;}
+.ag-balk i{display:block;height:100%;border-radius:50px;background:var(--c);}
+.ag-namen{list-style:none;display:flex;flex-wrap:wrap;gap:.4rem;margin:.6rem 0 0;padding:0;}
+.ag-namen li{display:flex;align-items:center;gap:.4rem;padding:.2rem .75rem .2rem .2rem;border-radius:50px;background:var(--cream);font-size:.88rem;font-weight:600;color:var(--espresso);}
+.ag-leeg{font-size:.9rem;color:var(--muted);margin-top:.3rem;}
+.ag-klant{margin-top:.6rem;padding-top:.6rem;border-top:1px dashed var(--border);font-size:.92rem;color:var(--espresso2);line-height:1.5;display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem 1rem;flex-wrap:wrap;}
+.ag-klant b{color:var(--espresso);}
+.ag-klant a{color:var(--rose-d);font-weight:700;overflow-wrap:anywhere;}
+.ag-klant .res-annuleer{min-height:32px;}
+@media(max-width:560px){.rk,.ag{padding:.9rem;gap:.8rem;}.rk{grid-template-columns:54px minmax(0,1fr);}.ag{grid-template-columns:56px minmax(0,1fr);}}
+html.app-modus body.acc .rk,html.app-modus body.acc .ag{border-color:var(--a-line);border-radius:16px;}
+html.app-modus body.acc .rk-naam{font-size:15.5px;color:var(--a-ink);}
 /* interne menu van Mijn account */
 .acc-wrap{max-width:780px;margin:0 auto;}
 .acc-tabs{position:sticky;top:76px;z-index:20;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:6px;margin:0 0 1.25rem;background:rgba(253,248,238,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:16px;}
@@ -120,8 +153,8 @@
 </main>
 
 <script>
-var user=null,tab='komend',beurten=null;
-// interne menu: overzicht · reservaties · mijn lessen (lesgevers) · meldingen · profiel; te openen via account.html#reservaties enz.
+var user=null,tab='komend',beurten=null,bezetGeladen=false;
+// interne menu: overzicht · mijn agenda (#lessen) en mijn uren (#uren) voor lesgevers · reservaties · meldingen · profiel; te openen via account.html#reservaties enz.
 var paneel=(location.hash||'').replace('#','')||'overzicht';
 function kiesPaneel(p){paneel=p;try{history.replaceState(null,'','#'+p);}catch(e){}render();window.scrollTo(0,0);}
 window.addEventListener('hashchange',function(){var p=(location.hash||'').replace('#','');if(p&&p!==paneel){paneel=p;if(user)render();}});
@@ -173,14 +206,14 @@ function render(){
       '<button role="tab" aria-selected="'+(tab==='voorbij')+'" class="'+(tab==='voorbij'?'actief':'')+'" onclick="kiesTab(\'voorbij\')">Voorbij ('+voorbij.length+')</button>'+
     '</div></div>'+
     '<div class="'+(tab==='voorbij'?'res-voorbij':'')+'">'+
-    (lijst.length?lijst.map(function(b){return reservatieRij(b,'annuleer');}).join('')
+    (lijst.length?'<div class="rk-lijst">'+lijst.map(reservatieKaart).join('')+'</div>'
       :'<div class="leeg-res">'+(tab==='komend'?'Je hebt nog geen komende reservaties.<br><a class="btn btn-primary" href="yoga.html">Yoga reserveren</a>':'Nog geen voorbije reservaties.')+'</div>')+
     '</div><div class="res-regels">Zelf annuleren kan tot '+REGELS.annulerenTotUurVooraf+' uur op voorhand, daarna via WhatsApp. Onbetaalde reservaties vervallen na '+REGELS.betaaltermijnMin+' minuten.</div></div>';
 
   // ── interne menu ──
-  var lg=lesgeverHtml();
+  var lg=!!eigenLessen(user).length;
   var panelen=[['overzicht','Overzicht'],['reservaties','Reservaties'+(komend.length?' <span class="acc-tel">'+komend.length+'</span>':'')]];
-  if(lg)panelen.push(['lessen','Mijn lessen']);
+  if(lg)panelen.splice(1,0,['lessen','Mijn agenda'],['uren','Mijn uren']);
   panelen.push(['meldingen','Meldingen'],['profiel','Profiel']);
   if(!panelen.some(function(x){return x[0]===paneel;}))paneel='overzicht';
   var menu='<nav class="acc-tabs" aria-label="Mijn account">'+panelen.map(function(x){
@@ -190,17 +223,20 @@ function render(){
   var knop=function(p,titel,sub){return '<button type="button" class="acc-rij" onclick="kiesPaneel(\''+p+'\')"><span><b>'+titel+'</b><span>'+sub+'</span></span>'+pijl+'</button>';};
   var inh;
   if(paneel==='reservaties')inh=res;
-  else if(paneel==='lessen')inh=lg;
+  else if(paneel==='lessen')inh=agendaHtml();
+  else if(paneel==='uren')inh=urenHtml();
   else if(paneel==='meldingen')inh='<div id="meldKaart"></div>';
   else if(paneel==='profiel')inh=profiel;
   else{
     var volgende=komend[0];
-    inh=kpis+
-      '<div class="card acc-blok"><div class="acc-blok-kop"><h2 class="card-title">Volgende reservatie</h2>'+(komend.length>1?'<button class="acc-meer" onclick="kiesPaneel(\'reservaties\')">Alle '+komend.length+'</button>':'')+'</div>'+
-        (volgende?reservatieRij(volgende,'annuleer'):'<p class="acc-leeg">Nog niets gepland.</p>')+'</div>'+
+    inh=(wachtOpGoedkeuring(user)?'<div class="notice" style="margin-bottom:1rem;">Je account als '+esc(getType(user.type).label.toLowerCase())+' wacht nog op goedkeuring door La Vie en Rose. Daarna vind je hier je agenda met je klanten. Zelf lessen boeken kan nu al.</div>':'')+
+      (lg?agendaKort():'')+(lg&&!komend.length?'':(lg?'':kpis)+
+      '<div class="card acc-blok"><div class="acc-blok-kop"><h2 class="card-title">'+(lg?'Zelf geboekt':'Volgende reservatie')+'</h2>'+(komend.length>1?'<button class="acc-meer" onclick="kiesPaneel(\'reservaties\')">Alle '+komend.length+'</button>':'')+'</div>'+
+        (volgende?reservatieKaart(volgende):'<p class="acc-leeg">Nog niets gepland.</p>')+'</div>')+
       '<div class="card acc-lijst">'+
         link('yoga.html','Yoga reserveren','Lessen met Gwen')+
         link('massage.html','Massage reserveren','Een uur voor jezelf · betalen ter plaatse')+
+        (heeftUren('pt')?link('boeken.html','Personal training reserveren','Eén op één met een trainer · betalen ter plaatse'):'')+
         link('huren.html','Café huren','Je feest of vergadering · je aanvragen')+
         (magBeurtenBeheren(user)?link('beurten.html','Beurtenkaarten','Betalingen bevestigen en deelnemers'):'')+
         (user.isAdmin?link('beheer.html','Beheer','Reservaties, rooster, leden'):'')+
@@ -214,59 +250,131 @@ function render(){
   if(window.Meldingen&&paneel==='meldingen')Meldingen.toon('meldKaart');
   if(window.appKnoppen)appKnoppen();
   var kn=document.getElementById('accNaam');if(kn)kn.textContent=String(user.naam||'Mijn account').split(' ')[0];
-  if(ed&&paneel==='lessen'&&document.getElementById('mijnUren'))ed.teken();
+  if(ed&&paneel==='uren'&&document.getElementById('mijnUren'))ed.teken();
 }
 
-/* ── LESGEVERS: eigen uren in het rooster en hoe vol je lessen zijn ── */
-var ed=null,afspraken=null;
+/* ── KLANT: één reservatie als kaart: wat, wanneer, met wie en met hoeveel ── */
+var IC_MENSEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.700 1.900 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.900c1.900.8 3.100 2.600 3.500 5.100"/></svg>';
+function heeftUren(les){return !isBinnenkort(les)&&Object.keys(ROOSTER).some(function(d){return ROOSTER[d].some(function(x){return x[1]===les;});});}
+function dagBlok(d){return '<div class="rk-dag"><i>'+DAGEN_KORT[d.getDay()].toLowerCase()+'</i><b>'+d.getDate()+'</b><i>'+MAANDEN[d.getMonth()].slice(0,3)+'</i></div>';}
+function avatar(naam){return '<span class="rk-av" aria-hidden="true">'+esc(initialen(naam))+'</span>';}
+function personen(n){return n===1?'1 persoon':n+' personen';}
+// Met hoeveel ben je? Enkel aantallen: klanten zien geen namen van andere klanten.
+function metHoeveel(b){
+  var s=b.slot;
+  if(b.status==='intern'||s.lesId==='zaal')return '';
+  if(s.les.max===1)return '<b>Enkel jij</b>, één op één';
+  if(isVoorbij(s)||!bezetGeladen)return '';
+  var n=Math.max(1,bezetting(s));
+  return '<b>'+personen(n)+'</b> ingeschreven, max. '+s.les.max;
+}
+function reservatieKaart(b){
+  var s=b.slot,wees=reservatieWees(b),wie=b.status==='intern'||s.lesId==='zaal'||wees?'':s.trainer,hoeveel=wees?'':metHoeveel(b);
+  return '<article class="rk les-'+(b.status==='intern'?'intern':s.lesId)+(isVoorbij(s)?' voorbij':'')+'">'+dagBlok(s.datum)+'<div>'+
+    '<div class="rk-naam">'+esc(reservatieNaam(b))+'</div>'+
+    '<div class="rk-uur">'+DAGEN[s.datum.getDay()]+', '+s.tijd+' – '+boekingEind(b,s)+(b.voorWie?' · voor '+esc(b.voorWie):'')+(b.bedrag&&b.status!=='intern'?' · '+fmtPrijs(b.bedrag):'')+'</div>'+
+    (wie||hoeveel?'<div class="rk-feiten">'+(wie?'<div class="rk-feit">'+avatar(wie)+'<span>Met <b>'+esc(wie)+'</b></span></div>':'')+
+      (hoeveel?'<div class="rk-feit">'+IC_MENSEN+'<span>'+hoeveel+'</span></div>':'')+'</div>':'')+
+    (wees?'<div class="rk-let">⚠️ Dit uur staat niet meer in het rooster. Kies een nieuw moment of annuleer.</div>':'')+
+    reservatieActies(b,'annuleer')+'</div></article>';
+}
+
+/* ── LESGEVERS (yoga, massage, personal training …): wie komt er wanneer, en eigen uren in het rooster ── */
+var ed=null,afspraken=[],deelnemers=[],agendaFout='',agendaAlles=false;
 function heeftAfspraken(){return eigenLessen(user).some(function(l){return LESSEN[l]&&LESSEN[l].max===1;});}
-function afsprakenHtml(){
-  if(!heeftAfspraken())return '';
-  if(afspraken===null)return '<div class="lg-kop">Geboekte afspraken</div><p class="lg-intro"><i>Je afspraken konden niet geladen worden.</i></p>';
-  return '<div class="lg-kop">Geboekte afspraken</div>'+
-    (afspraken.length?'<div class="mijn-lessen afspraken">'+afspraken.map(function(a){
-      var d=beKlok(a.start),e=beKlok(a.eind),opm=String(a.opmerking||''),i=opm.indexOf(' — ');
-      var soort=i>=0?opm.slice(0,i):opm,extra=i>=0?opm.slice(i+3):'';
-      // het uur staat niet meer in het rooster (verplaatst of geschrapt): de klant rekent er nog op
-      var uur=pad(d.getHours())+':'+pad(d.getMinutes()),wees=!(ROOSTER[d.getDay()]||[]).some(function(x){return x[0]===uur&&x[1]===a.les;});
-      return '<div class="ml les-'+esc(a.les)+'"><div class="ml-wat"><b>'+((LESSEN[a.les]||{}).icon||'')+' '+esc(a.naam||'Lid')+'</b>'+
-        DAGEN_KORT[d.getDay()]+' '+d.getDate()+' '+MAANDEN[d.getMonth()].slice(0,3)+' · '+pad(d.getHours())+':'+pad(d.getMinutes())+' – '+pad(e.getHours())+':'+pad(e.getMinutes())+
-        (soort?' · '+esc(soort):'')+(extra?'<br><i>“'+esc(extra)+'”</i>':'')+
-        (a.email?'<br><a href="mailto:'+esc(a.email)+'">'+esc(a.email)+'</a>':'')+
-        (wees?'<br><span style="color:#b45309;font-weight:600;">⚠️ Dit uur staat niet meer in je rooster. Spreek een nieuw moment af of annuleer.</span>':'')+'</div>'+
-        '<button type="button" class="res-annuleer" onclick="annuleerAfspraak(\''+a.id+'\')">Annuleren</button></div>';
-    }).join('')+'</div>'
-      :'<p class="lg-intro"><i>Nog geen afspraken geboekt.</i></p>');
+function heeftBeurten(){return magBeurtenBeheren(user);}
+function eigenUur(x){return x[2]===user.id;}
+// Eigen lessen in de komende dagen, elk met de mensen die ingeschreven zijn
+function sessies(dagen){
+  var r=[],v=vandaagBe();
+  for(var i=0;i<dagen;i++){
+    var dag=addDays(v,i);
+    (ROOSTER[dag.getDay()]||[]).filter(eigenUur).forEach(function(x){
+      var s=parseSlot(slotId(dag,x[0],x[1]));if(!s||s.start.getTime()+s.les.duur*60000<Date.now())return;
+      var t=s.start.getTime();
+      var wie=(s.les.max===1?afspraken:deelnemers).filter(function(p){return p.les===s.lesId&&new Date(p.start).getTime()===t;});
+      // het café is verhuurd of de beheerder plande iets in: de les gaat dan niet door, tenzij er nog iemand op rekent
+      var dicht=verhuurdOp(t,t+s.les.duur*60000)||activiteitOp(s);
+      if(dicht&&!wie.length)return;
+      r.push({s:s,wie:wie,n:Math.max(wie.length,Math.min(s.les.max,bezetting(s))),dicht:dicht});
+    });
+  }
+  return r;
+}
+function boekDagen(){return Math.round((eindeBoekperiode()-vandaagBe())/864e5);}
+function agDagLabel(d){
+  var x=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-vandaagBe())/864e5);
+  return x===0?'Vandaag, '+fmtDatum(d).toLowerCase():x===1?'Morgen, '+fmtDatum(d).toLowerCase():fmtDatum(d);
+}
+// Eén klant met een afspraak (massage, personal training): naam, wens, e-mail en annuleren
+function klantHtml(a,metDatum){
+  var opm=String(a.opmerking||''),i=a.les==='massage'?opm.indexOf(' — '):-1;
+  var soort=a.les==='massage'?(i>=0?opm.slice(0,i):opm):'',extra=a.les==='massage'?(i>=0?opm.slice(i+3):''):opm,d=beKlok(a.start);
+  return '<div class="ag-klant"><div><b>'+esc(a.voor_wie||a.naam||'Klant')+'</b>'+(a.voor_wie?' (geboekt door '+esc(a.naam)+')':'')+
+    (metDatum?'<br>'+fmtDatum(d)+' om '+pad(d.getHours())+':'+pad(d.getMinutes()):'')+(soort?'<br>'+esc(soort):'')+(extra?'<br><i>“'+esc(extra)+'”</i>':'')+
+    (a.email&&!a.voor_wie?'<br><a href="mailto:'+esc(a.email)+'">'+esc(a.email)+'</a>':'')+'</div>'+
+    '<button type="button" class="res-annuleer" onclick="annuleerAfspraak(\''+a.id+'\')">Annuleren</button></div>';
+}
+function sessieHtml(x){
+  var s=x.s,een=s.les.max===1,pct=Math.min(100,Math.round(x.n/s.les.max*100)),h;
+  h='<article class="ag les-'+s.lesId+'"><div class="ag-tijd"><b>'+s.tijd+'</b><span>tot '+s.eind+'</span></div><div>'+
+    '<div class="ag-kop"><div class="rk-naam">'+esc(slotNaam(s))+'</div><div class="ag-aantal">'+(een?(x.n?'Geboekt':'Nog vrij'):x.n+' van '+s.les.max+' personen')+'</div></div>'+
+    (x.dicht?'<div class="rk-let">⚠️ Op dit moment is er een evenement of activiteit. Spreek een ander moment af.</div>':'');
+  if(een)h+=x.wie.length?x.wie.map(function(a){return klantHtml(a);}).join(''):'';
+  else h+='<div class="ag-balk"><i style="width:'+pct+'%"></i></div>'+
+    (x.wie.length?'<ul class="ag-namen">'+x.wie.map(function(p){return '<li>'+avatar(p.naam||'?')+esc(p.naam||'Lid')+'</li>';}).join('')+'</ul>':x.n?'':'<p class="ag-leeg">Nog niemand ingeschreven.</p>');
+  return h+'</div></article>';
+}
+// Afspraken op een uur dat niet meer in het rooster staat (verplaatst of geschrapt): de klant rekent er nog op
+function weesAfspraken(){
+  return afspraken.filter(function(a){var d=beKlok(a.start),uur=pad(d.getHours())+':'+pad(d.getMinutes());
+    return new Date(a.start).getTime()>Date.now()&&!(ROOSTER[d.getDay()]||[]).some(function(x){return x[0]===uur&&x[1]===a.les;});});
+}
+function weesDeelnemers(){
+  return deelnemers.filter(function(a){var d=beKlok(a.start),uur=pad(d.getHours())+':'+pad(d.getMinutes());
+    return new Date(a.start).getTime()>Date.now()&&!(ROOSTER[d.getDay()]||[]).some(function(x){return x[0]===uur&&x[1]===a.les;});});
+}
+function agendaMelding(){
+  var w=weesAfspraken(),d=weesDeelnemers().length;
+  return (agendaFout?'<div class="notice" style="margin-bottom:1rem;">De namen konden niet geladen worden: '+esc(agendaFout)+'</div>':'')+
+    (w.length||d?'<div class="rk-let" style="margin:0 0 .3rem;">⚠️ Geboekt op een uur dat niet meer in je rooster staat. Spreek een nieuw moment af of annuleer.</div>'+w.map(function(a){return klantHtml(a,true);}).join('')+
+      (d?'<p class="ag-klant"><span>'+personen(d)+' bij yoga. <a href="beurten.html">Bekijk en schrijf uit bij Beurtenkaarten</a></span></p>':'')+'<div style="height:1.2rem;"></div>':'');
+}
+function agendaHtml(){
+  var alle=sessies(boekDagen()),grens=beVan(addDays(vandaagBe(),14)).getTime();
+  var l=agendaAlles?alle:alle.filter(function(x){return x.s.start.getTime()<grens;}),dag='',h='';
+  l.forEach(function(x){var k=isoDate(x.s.datum);if(k!==dag){dag=k;h+='<h3 class="ag-dag">'+agDagLabel(x.s.datum)+'</h3>';}h+=sessieHtml(x);});
+  return '<div class="card lesgever" style="margin-top:0;"><h2 class="card-title">Mijn agenda</h2>'+
+    '<p class="lg-intro">Je lessen en afspraken'+(agendaAlles?'':' van de komende 2 weken')+', met wie er komt.'+(heeftBeurten()?' Iemand uitschrijven of een beurtenkaart bevestigen doe je bij <a href="beurten.html">Beurtenkaarten</a>.':'')+'</p>'+
+    agendaMelding()+
+    (h||'<p class="lg-intro">Je hebt '+(alle.length?'de komende 2 weken geen uren':'nog geen uren in het rooster')+'.</p>'+(alle.length?'':'<button class="btn btn-primary" onclick="kiesPaneel(\'uren\')">Zet je eerste uren in het rooster</button>'))+
+    (!agendaAlles&&alle.length>l.length?'<button class="btn btn-outline btn-block" style="margin-top:.8rem;" onclick="agendaAlles=true;render()">Toon ook de weken daarna</button>':'')+'</div>';
+}
+// Overzicht: cijfers van deze week en de eerstvolgende les met deelnemers
+function agendaKort(){
+  var grens=beVan(addDays(vandaagBe(),7)).getTime(),l=sessies(boekDagen()),week=l.filter(function(x){return x.s.start.getTime()<grens;});
+  var lessen=week.filter(function(x){return x.s.les.max>1||x.n;}).length,mensen=week.reduce(function(n,x){return n+x.n;},0);
+  var vrij=week.filter(function(x){return x.s.les.max===1&&!x.n;}).length;
+  var eerst=l.find(function(x){return x.n;})||l[0];
+  var kpi=function(g,t){return '<div class="card kpi sr up"><div class="kpi-getal">'+g+'</div><div class="kpi-label">'+t+'</div></div>';};
+  return '<div class="kpis">'+kpi(lessen,'Lessen en afspraken in 7 dagen')+kpi(mensen,'Personen die komen')+
+      (heeftAfspraken()?kpi(vrij,'Uren nog vrij'):kpi(l.length,'Lessen in het rooster'))+'</div>'+
+    '<div class="card acc-blok"><div class="acc-blok-kop"><h2 class="card-title">Je volgende les</h2><button class="acc-meer" onclick="kiesPaneel(\'lessen\')">Hele agenda</button></div>'+
+    (eerst?'<h3 class="ag-dag">'+agDagLabel(eerst.s.datum)+'</h3>'+sessieHtml(eerst):'<p class="acc-leeg">Nog geen uren in het rooster. Zet ze klaar bij Mijn uren.</p>')+'</div>';
+}
+function urenHtml(){
+  var namen=esc(eigenLessen(user).map(function(l){return LESSEN[l].naam.toLowerCase();}).join(' en '));
+  return '<div class="card lesgever" style="margin-top:0;"><h2 class="card-title">Mijn uren</h2>'+
+    '<p class="lg-intro">Zet hier zelf je uren voor '+namen+' in het rooster. Klanten zien ze meteen op de website'+
+      (eigenLessen(user).every(isBinnenkort)?'. <b>Let op:</b> online boeken voor '+namen+' kan pas binnenkort; je kan je uren wel al klaarzetten.':' en kunnen ze boeken.')+'</p>'+
+    '<div id="mijnUren"></div></div>';
 }
 // Lesgever annuleert een afspraak in een eigen uur; de klant krijgt een melding
 function annuleerAfspraak(id){
-  var a=(afspraken||[]).find(function(x){return x.id===id;});if(!a)return herlaad();
+  var a=afspraken.find(function(x){return x.id===id;});if(!a)return herlaad();
   var d=beKlok(a.start);
   if(!confirm('De afspraak van '+(a.naam||'deze klant')+' op '+fmtDatum(d).toLowerCase()+' om '+pad(d.getHours())+':'+pad(d.getMinutes())+' annuleren?\n\nDe klant krijgt een melding. Laat het gerust ook zelf even weten.'))return;
   DB.annuleerAfspraak(id).then(function(){showToast('Afspraak geannuleerd');}).catch(function(e){showToast('⚠️ '+e);}).then(herlaad);
-}
-function eigenUur(x){return x[2]===user.id;}
-function lesgeverHtml(){
-  if(!eigenLessen(user).length)return '';
-  // eigen lessen in de komende 14 dagen, met bezetting
-  var rij=[],nu=nuBe();
-  for(var i=0;i<14;i++){
-    var dag=addDays(new Date(nu.getFullYear(),nu.getMonth(),nu.getDate()),i);
-    (ROOSTER[dag.getDay()]||[]).filter(eigenUur).forEach(function(x){
-      var s=parseSlot(slotId(dag,x[0],x[1]));if(s&&!isVoorbij(s))rij.push(s);
-    });
-  }
-  return '<div class="card lesgever"><h2 class="card-title">🗓️ Mijn lessen</h2>'+
-    '<p class="lg-intro">Je zet hier zelf je uren voor '+esc(eigenLessen(user).map(function(l){return LESSEN[l].naam.toLowerCase();}).join(' en '))+' in het rooster. Leden zien ze meteen op de website en kunnen ze boeken. Hieronder zie je ook hoe vol je lessen zijn.'+
-      (eigenLessen(user).every(isBinnenkort)?' <b>Let op:</b> online boeken voor '+eigenLessen(user).map(function(l){return LESSEN[l].naam.toLowerCase();}).join(' en ')+' kan pas binnenkort; je kan je uren wel al klaarzetten.':'')+
-      (magBeurtenBeheren(user)?' Beurtenkaarten bevestigen en zien wie er komt doe je bij <a href="beurten.html">🎟️ Beurtenkaarten</a>.':'')+'</p>'+
-    afsprakenHtml()+
-    '<div class="lg-kop">Komende 2 weken</div>'+
-    (rij.length?'<div class="mijn-lessen">'+rij.map(function(s){
-      return '<div class="ml les-'+s.lesId+'"><div class="ml-wat"><b>'+s.les.icon+' '+esc(slotNaam(s))+'</b>'+DAGEN_KORT[s.datum.getDay()]+' '+s.datum.getDate()+' '+MAANDEN[s.datum.getMonth()].slice(0,3)+' · '+s.tijd+' – '+s.eind+'</div>'+bezettingHtml(bezetting(s),s.les.max)+'</div>';
-    }).join('')+'</div>'
-      :'<p class="lg-intro"><i>Je hebt nog geen eigen uren in het rooster. Sleep hieronder een les in de kalender, of vraag de beheerder om bestaande uren aan jou toe te wijzen.</i></p>')+
-    '<div class="lg-kop">Mijn uren aanpassen</div><div id="mijnUren"></div></div>';
 }
 function maakEditor(){
   if(!eigenLessen(user).length){ed=null;return;}
@@ -330,9 +438,16 @@ function bewaarWachtwoord(e){
     .catch(function(m){fout.textContent=m;k.disabled=false;k.textContent='Wachtwoord wijzigen';});
 }
 function herlaad(){
-  var nu=nuBe();
-  return Promise.all([DB.laadMijn(),eigenLessen(user).length?DB.laadBezetting(nu,addDays(nu,15)):null,
-    heeftAfspraken()?DB.afspraken(nu,eindeBoekperiode()).then(function(a){afspraken=a||[];}).catch(function(){afspraken=null;}):null,DB.beurten.mijn().then(function(b){beurten=b;}).catch(function(){beurten=null;})]).then(render).catch(function(e){
+  var nu=vandaagBe(),eind=eindeBoekperiode(),pro=eigenLessen(user).length;
+  agendaFout='';
+  // namen die niet geladen kunnen worden, houden de rest van de pagina niet tegen
+  var namen=function(p){return p.then(function(l){return l||[];}).catch(function(e){agendaFout=String(e);return [];});};
+  return Promise.all([DB.laadMijn(),
+    DB.laadBezetting(nu,eind).then(function(){bezetGeladen=true;}).catch(function(){bezetGeladen=false;}),
+    pro&&heeftAfspraken()?namen(DB.afspraken(nu,eind)):[],
+    pro&&heeftBeurten()?namen(DB.beurten.deelnemers(nu,eind)):[],
+    DB.beurten.mijn().then(function(b){beurten=b;}).catch(function(){beurten=null;})
+  ]).then(function(r){afspraken=r[2];deelnemers=r[3];render();}).catch(function(e){
     document.getElementById('inhoud').innerHTML='<div class="card" style="padding:2.5rem;text-align:center;"><h2 class="card-title">Geen verbinding</h2><p>'+esc(e)+'</p></div>';
   });
 }

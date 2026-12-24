@@ -57,16 +57,29 @@ Unsplash; vervang ze in `fotos.html` (`photos`) zodra er eigen foto's zijn.
 
 **Massage.** De uren voor massage zet een **massagetherapeut** (type *Massagetherapeut* bij het
 aanmaken van een account, daarna goedgekeurd door de beheerder) zelf in het rooster via
-`account.html` → **Mijn lessen**; de beheerder kan dat ook in `beheer.html` → **🗓️ Rooster**
+`account.html` → **Mijn uren**; de beheerder kan dat ook in `beheer.html` → **🗓️ Rooster**
 (sleep *Massage* in de kalender). Elk uur is één afspraak. Bij een nieuwe afspraak krijgt de
-therapeut van dat uur een melding op de gsm, en in **Mijn lessen** staat de lijst met naam,
+therapeut van dat uur een melding op de gsm, en in **Mijn agenda** staat wie er komt, met naam,
 soort massage en opmerking. De prijs (`LESSEN.massage.prijs`, nu € 60, betalen ter plaatse) en de soorten
 met hun uitleg (`LESSEN.massage.keuzes`) pas je aan in `assets/boeken.js`.
 
 **Gwen Deryck** is yoga-instructeur én geeft massage. Zulke extra lessen staan per persoon in de
 kolom `extra_lessen` (tabel `profielen`, en voor vaste lesgevers in `vaste_lesgevers`). Gwen zet zo
-zowel yoga- als massage-uren in het rooster, ziet haar afspraken in **Mijn lessen** en krijgt
+zowel yoga- als massage-uren in het rooster, ziet haar deelnemers en afspraken in **Mijn agenda** en krijgt
 meldingen bij nieuwe of geannuleerde massages. Een lesgever kan die extra lessen niet zelf wijzigen.
+
+**Zen met Gwen** (`zen.html`) vervangt de vroegere website van Gwen: yoga, massage, prijzen, uren, eerste
+bezoek, ervaringen, cadeaubon en contact op één pagina. Prijzen en massages komen uit `assets/boeken.js`,
+de uren uit het rooster.
+
+**Ieder een eigen pagina** (`account.html`). Een klant ziet per reservatie wat, wanneer, met wie en met
+hoeveel personen (enkel het aantal, geen namen van andere klanten). Een goedgekeurde lesgever, masseur of
+personal trainer heeft **Mijn agenda** (per les het uur, het aantal en de namen) en **Mijn uren** (zelf
+uren in het rooster zetten).
+
+**Personal training.** Type *Personal trainer* bij het aanmaken van een account, daarna goedgekeurd door de
+beheerder. De trainer zet zelf uren in het rooster; elk uur is één klant (`LESSEN.pt`, € 60, betalen ter
+plaatse) en is meteen bevestigd. Zolang er geen uren staan, ziet een klant er niets van in het rooster.
 
 **Het weekrooster** pas je aan op de website zelf: `beheer.html` → **🗓️ Rooster**. Sleep lessen
 met de muis naar een andere dag of uur, sleep een les uit de balk bovenaan in de kalender om ze
@@ -246,7 +259,7 @@ Accounts en reservaties staan in Supabase (project `asogwgjyurkcciaamhld`, regio
   lesgever een uur, dan verhuizen de komende reservaties mee naar het nieuwe uur (zelfde week) en
   krijgen de deelnemers een melding. **Schrapt** ze een uur, dan blijven de reservaties bestaan:
   de deelnemers krijgen een melding en de lesgever ziet hen met een ⚠️ (yoga: `beurten.html` →
-  Deelnemers → *Niet meer in het rooster*; massage: Mijn lessen → Geboekte afspraken, met een
+  Deelnemers → *Niet meer in het rooster*; massage: Mijn agenda, met een
   knop *Annuleren*).
 - **Nooit dubbel geboekt.** Elke reservatie wordt op de server één voor één gecontroleerd: het
   maximum per les, één reservatie per persoon per les, geen twee massages die overlappen, geen

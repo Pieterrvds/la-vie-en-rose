@@ -26,7 +26,7 @@
   // url: waar de tab naartoe gaat (in de app het startscherm, op de website de homepagina); ook: pagina's die bij de tab horen
   var TABS=[
     {url:standalone?'app.html':'index.html',ic:'start',naam:'Start',ook:['app.html','index.html','fotos.html']},
-    {url:'yoga.html',ic:'yoga',naam:'Yoga',ook:['yoga.html','boeken.html','reserveren.html','betalen.html']},
+    {url:'yoga.html',ic:'yoga',naam:'Yoga',ook:['yoga.html','zen.html','boeken.html','reserveren.html','betalen.html']},
     {url:'massage.html',ic:'massage',naam:'Massage',ook:['massage.html']},
     {url:'huren.html',ic:'huren',naam:'Huren',ook:['huren.html']},
     {url:'account.html',ic:'mijn',naam:'Mijn',ook:['account.html','login.html','beurten.html','beheer.html']}

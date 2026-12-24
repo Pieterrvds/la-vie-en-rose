@@ -5,6 +5,7 @@
     ['index.html#about','Over ons'],
     ['index.html#kalender','Rooster'],
     ['index.html#lessen','Lessen'],
+    ['zen.html','Zen met Gwen'],
     ['index.html#evenementen','Evenementen'],
     ['fotos.html','Foto\'s'],
     ['index.html#contact','Contact']

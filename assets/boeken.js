@@ -25,6 +25,9 @@ var LESSEN={
     ]},
   kine:{naam:'Kinesitherapie',kort:'Kine',icon:'🩺',duur:45,trainer:'Onze kinesist',max:1,prijs:40,soort:'Individuele begeleiding',binnenkort:true,levelup:true},
   groep:{naam:'Groepsles',kort:'Groep',icon:'🤸',duur:60,trainer:'Pieter',max:12,prijs:15,soort:'Groepsles',binnenkort:true,levelup:true},
+  // Personal training: 1-op-1 met een personal trainer die hier zelf zijn of haar uren in het rooster zet; betalen ter plaatse.
+  // Zolang geen enkele trainer uren plaatst, staat er niets van in het rooster.
+  pt:{naam:'Personal training',kort:'PT',icon:'🏋️',duur:60,trainer:'Onze personal trainer',max:1,prijs:60,soort:'Individuele training'},
   // Massage: 1-op-1, betalen ter plaatse (prijs:null = geen prijs tonen). De massagetherapeut (of de beheerder)
   // zet de uren in het rooster; de klant kiest bij het boeken de soort massage (keuzes).
   massage:{naam:'Massage',kort:'Massage',icon:'💆',duur:60,trainer:'Onze massagetherapeut',max:1,prijs:60,soort:'Individuele massage',
@@ -195,6 +198,7 @@ var ZAAL={naam:'Zaal huren',kort:'Zaal',icon:'🏠',duur:60,trainer:'Zelf begele
 var TYPES=[
   {id:'lid',label:'Lid / sporter',icon:'🏃',pro:false},
   {id:'kinesist',label:'Kinesist',icon:'🩺',pro:true,zaal:true,lessen:['kine']},
+  {id:'personal-trainer',label:'Personal trainer',icon:'🏋️',pro:true,zaal:true,lessen:['pt']},
   {id:'yoga-instructeur',label:'Yoga-instructeur',icon:'🧘',pro:true,zaal:true,lessen:['yoga']},
   {id:'groepslesgever',label:'Groepslesgever',icon:'📣',pro:true,zaal:true,lessen:['groep']},
   {id:'masseur',label:'Massagetherapeut',icon:'💆',pro:true,zaal:true,lessen:['massage']}
@@ -488,22 +492,28 @@ function mijnBookings(user){
     .sort(function(a,b){return a.slot.start-b.slot.start;});
 }
 
-// Eén reservatie als rij (boeken.html en account.html). annuleerFn = naam van de functie op de pagina.
-function reservatieRij(b,annuleerFn){
+// Knoppen bij een reservatie (betalen, annuleren), met de status. annuleerFn = naam van de functie op de pagina.
+function reservatieActies(b,annuleerFn){
   var s=b.slot,ok=isBevestigd(b),actie='';
   if(!isVoorbij(s)){
     if(!ok)actie='<a href="betalen.html?booking='+b.id+'">Betalen →</a><button class="res-annuleer" onclick="'+annuleerFn+'(\''+b.id+'\')">Annuleren</button>';
     else if(magZelfAnnuleren(b,s))actie='<button class="res-annuleer" onclick="'+annuleerFn+'(\''+b.id+'\')">'+(b.status==='intern'?'Verwijderen':'Annuleren')+'</button>';
     else actie='<a href="'+waAnnuleerLink(b,s)+'" target="_blank" rel="noopener" title="Minder dan '+REGELS.annulerenTotUurVooraf+' uur op voorhand">Annuleren via WhatsApp ↗</a>';
   }
-  // massage: de gekozen soort staat vooraan in de opmerking ('Ontspanningsmassage — …')
-  var soort=isAfspraak(s.lesId)?String(b.opmerking||'').split(' — ')[0]:'';
-  // het uur staat niet meer in het rooster (verplaatst of geschrapt door de lesgever)
-  var wees=b.status!=='intern'&&!isVoorbij(s)&&!inRooster(s);
-  return '<div class="res-rij"><div class="res-info"><b>'+s.les.icon+' '+esc(soort||slotNaam(s))+'</b> · '+fmtDatum(s.datum)+' · '+s.tijd+' – '+boekingEind(b,s)+
+  return '<div class="res-acties"><span class="status '+(ok?'betaald':'wacht')+'">'+statusLabel(b)+'</span>'+actie+'</div>';
+}
+// Naam van een reservatie. Massage: de gekozen soort staat vooraan in de opmerking ('Relaxmassage — …')
+function reservatieNaam(b){return (b.slot.lesId==='massage'?String(b.opmerking||'').split(' — ')[0]:'')||slotNaam(b.slot);}
+// Het uur staat niet meer in het rooster (verplaatst of geschrapt door de lesgever)
+function reservatieWees(b){return b.status!=='intern'&&!isVoorbij(b.slot)&&!inRooster(b.slot);}
+
+// Eén reservatie als rij (boeken.html en account.html).
+function reservatieRij(b,annuleerFn){
+  var s=b.slot,wees=reservatieWees(b);
+  return '<div class="res-rij"><div class="res-info"><b>'+s.les.icon+' '+esc(reservatieNaam(b))+'</b> · '+fmtDatum(s.datum)+' · '+s.tijd+' – '+boekingEind(b,s)+
     (b.voorWie?' · voor '+esc(b.voorWie):'')+(b.bedrag&&b.status!=='intern'?' · '+fmtEuro(b.bedrag):'')+
     (wees?'<br><span style="color:#b45309;font-weight:600;">⚠️ Dit uur staat niet meer in het rooster. Kies een nieuw moment of annuleer.</span>':'')+'</div>'+
-    '<div class="res-acties"><span class="status '+(ok?'betaald':'wacht')+'">'+statusLabel(b)+'</span>'+actie+'</div></div>';
+    reservatieActies(b,annuleerFn)+'</div>';
 }
 
 // Instellingen voor de database (zelfde vorm als in supabase/schema.sql).

@@ -151,8 +151,8 @@ var HERSTEL_LINK=(/(^|[#&])access_token=/.test(location.hash)&&/(^|[#&])type=rec
 
       <div class="sr right">
         <p class="eyebrow">Voor iedereen</p>
-        <h2 class="side-title">Sporters, therapeuten<br>&amp; coaches</h2>
-        <p class="side-lead">Bij het aanmaken van je account kies je welk type gebruiker je bent. Lesgevers worden eerst door La Vie en Rose goedgekeurd; daarna zetten ze hun eigen uren in het rooster, huren ze de zaal en boeken ze ook voor een klant.</p>
+        <h2 class="side-title">Klanten, lesgevers<br>&amp; personal trainers</h2>
+        <p class="side-lead">Iedereen heeft een eigen pagina. Als klant zie je wat je boekte, met wie en met hoeveel jullie zijn. Als lesgever of trainer zie je je agenda met wie er komt, en zet je zelf je uren in het rooster. Lesgevers en trainers worden eerst door La Vie en Rose goedgekeurd.</p>
         <div class="type-list" id="typeLijst"></div>
         <div class="notice sage">🌿 Je eerste les is altijd gratis. Vragen? Stuur ons een berichtje via de <a href="index.html#contact">contactpagina</a>.</div>
       </div>
@@ -161,7 +161,8 @@ var HERSTEL_LINK=(/(^|[#&])access_token=/.test(location.hash)&&/(^|[#&])type=rec
 </main>
 
 <script>
-var next=veiligeNext(new URLSearchParams(location.search).get('next'));
+// zonder bestemming kom je op je eigen pagina terecht
+var next=veiligeNext(new URLSearchParams(location.search).get('next')||'account.html');
 var herstel=new URLSearchParams(location.search).get('herstel')==='1';
 
 if(next.indexOf('reserveren.html')===0){
