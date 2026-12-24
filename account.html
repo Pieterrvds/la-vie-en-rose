@@ -286,10 +286,11 @@ function heeftBeurten(){return magBeurtenBeheren(user);}
 function eigenUur(x){return x[2]===user.id;}
 // Eigen lessen in de komende dagen, elk met de mensen die ingeschreven zijn
 function sessies(dagen){
-  var r=[],v=vandaagBe();
+  // ook uren zonder vaste lesgever (door de beheerder gezet): de server stuurt die naar elke lesgever van die les
+  var r=[],v=vandaagBe(),mijn=eigenLessen(user);
   for(var i=0;i<dagen;i++){
     var dag=addDays(v,i);
-    (ROOSTER[dag.getDay()]||[]).filter(eigenUur).forEach(function(x){
+    (ROOSTER[dag.getDay()]||[]).filter(function(x){return eigenUur(x)||(!x[2]&&mijn.indexOf(x[1])>=0);}).forEach(function(x){
       var s=parseSlot(slotId(dag,x[0],x[1]));if(!s||s.start.getTime()+s.les.duur*60000<Date.now())return;
       var t=s.start.getTime();
       var wie=(s.les.max===1?afspraken:deelnemers).filter(function(p){return p.les===s.lesId&&new Date(p.start).getTime()===t;});
